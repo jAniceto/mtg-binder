@@ -1,3 +1,4 @@
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fetchSearchPage, searchPrints } from '../api/scryfall.js'
@@ -8,6 +9,7 @@ import { toCardSnapshot } from '../utils/cardSnapshot.js'
 // Modal that lists every English printing of a card. Clicking a printing
 // adds it to the active collection; the picker stays open for more.
 export default function PrintingPicker({ card, onClose }) {
+  useEscapeKey(onClose)
   const { dispatch, activeCollection } = useCollections()
   const [prints, setPrints] = useState({ status: 'loading', cards: [], nextPage: null, error: null })
   const [loadingMore, setLoadingMore] = useState(false)
@@ -54,7 +56,7 @@ export default function PrintingPicker({ card, onClose }) {
   }
 
   return (
-    <dialog className="modal modal-open" aria-labelledby="picker-title" open onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <dialog className="modal modal-open" aria-labelledby="picker-title" open>
       <div className="modal-box flex max-h-[90vh] w-11/12 max-w-5xl flex-col gap-4">
         <div className="flex items-start justify-between gap-4">
           <div>

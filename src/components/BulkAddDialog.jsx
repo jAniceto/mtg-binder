@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import { fuzzyName, lookupCards } from '../api/scryfall.js'
 import { useCollections } from '../state/useCollections.js'
 import { toCardSnapshot } from '../utils/cardSnapshot.js'
@@ -11,6 +12,7 @@ const plural = (n, word, suffix = 's') => `${n} ${word}${n === 1 ? '' : suffix}`
 
 // Modal to paste a list of card names and add them all to the active collection.
 export default function BulkAddDialog({ onClose, onDone }) {
+  useEscapeKey(cancel)
   const { dispatch, activeCollection } = useCollections()
   const [text, setText] = useState('')
   const [phase, setPhase] = useState('edit') // 'edit' | 'working' | 'review'
@@ -95,12 +97,7 @@ export default function BulkAddDialog({ onClose, onDone }) {
   }
 
   return (
-    <dialog
-      className="modal modal-open"
-      aria-labelledby="bulk-title"
-      open
-      onKeyDown={(e) => e.key === 'Escape' && cancel()}
-    >
+    <dialog className="modal modal-open" aria-labelledby="bulk-title" open>
       <div className="modal-box flex max-h-[90vh] w-11/12 max-w-2xl flex-col gap-4">
         <div>
           <h3 id="bulk-title" className="text-lg font-bold">

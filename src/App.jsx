@@ -11,7 +11,7 @@ export default function App() {
       <div className="min-h-screen bg-base-200">
         <Header />
         <StorageNotice />
-        <main className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-6 p-4 md:grid-cols-[minmax(280px,1fr)_2fr]">
+        <main className="grid w-full grid-cols-1 items-start gap-4 p-3 md:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
             <SearchPanel />
             <SetPanel />
@@ -27,7 +27,7 @@ function StorageNotice() {
   const { storageNotice, dismissStorageNotice } = useCollections()
   if (!storageNotice) return null
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-4">
+    <div className="px-3 pt-3">
       <div role="alert" className="alert alert-warning">
         <span>{storageNotice}</span>
         <button type="button" className="btn btn-sm btn-ghost" onClick={dismissStorageNotice}>

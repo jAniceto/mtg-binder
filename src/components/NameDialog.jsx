@@ -1,7 +1,9 @@
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import { useState } from 'react'
 
 // Small modal that asks for a collection name. Rendered only while open.
 export default function NameDialog({ title, initialName = '', submitLabel, onSubmit, onClose }) {
+  useEscapeKey(onClose)
   const [name, setName] = useState(initialName)
 
   function handleSubmit(e) {
@@ -11,7 +13,7 @@ export default function NameDialog({ title, initialName = '', submitLabel, onSub
   }
 
   return (
-    <dialog className="modal modal-open" aria-labelledby="name-dialog-title" open onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <dialog className="modal modal-open" aria-labelledby="name-dialog-title" open>
       <form className="modal-box flex flex-col gap-4" onSubmit={handleSubmit}>
         <h3 id="name-dialog-title" className="text-lg font-bold">
           {title}

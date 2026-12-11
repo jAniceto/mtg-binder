@@ -13,7 +13,8 @@ import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates } fro
 import CardTile from './CardTile.jsx'
 import SortableCardTile from './SortableCardTile.jsx'
 
-export const GRID_CLASSES = 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+// Fills the available width with as many 150px+ columns as fit.
+export const GRID_CLASSES = 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4'
 
 // Card grid that can be reordered by drag and drop.
 // Calls onMove(fromIndex, toIndex) when a card is dropped in a new place.

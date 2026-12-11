@@ -1,7 +1,17 @@
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
+
 // Yes/no modal. Rendered only while open.
-export default function ConfirmDialog({ title, message, confirmLabel, confirmClass = 'btn-error', onConfirm, onClose }) {
+export default function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  confirmClass = 'btn-error',
+  onConfirm,
+  onClose,
+}) {
+  useEscapeKey(onClose)
   return (
-    <dialog className="modal modal-open" aria-labelledby="confirm-dialog-title" open onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <dialog className="modal modal-open" aria-labelledby="confirm-dialog-title" open>
       <div className="modal-box flex flex-col gap-4">
         <h3 id="confirm-dialog-title" className="text-lg font-bold">
           {title}

@@ -1,7 +1,9 @@
 import { useCollections } from '../state/useCollections.js'
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
 
 // Modal with a large image, printing info and an editable note.
 export default function CardDetail({ entryId, onClose, onRemove }) {
+  useEscapeKey(onClose)
   const { dispatch, activeCollection } = useCollections()
   const entry = activeCollection.entries.find((e) => e.id === entryId)
   if (!entry) return null
@@ -12,7 +14,7 @@ export default function CardDetail({ entryId, onClose, onRemove }) {
   }
 
   return (
-    <dialog className="modal modal-open" aria-labelledby="detail-title" open onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <dialog className="modal modal-open" aria-labelledby="detail-title" open>
       <div className="modal-box w-11/12 max-w-3xl">
         <button
           type="button"

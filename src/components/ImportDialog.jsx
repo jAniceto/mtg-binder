@@ -1,9 +1,11 @@
+import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import { useState } from 'react'
 import { findConflicts, parseImport } from '../state/importExport.js'
 import { useCollections } from '../state/useCollections.js'
 
 // Modal to import collections from an exported .json file.
 export default function ImportDialog({ onClose, onDone }) {
+  useEscapeKey(onClose)
   const { state, dispatch } = useCollections()
   const [file, setFile] = useState(null) // { name, collections, cardCount }
   const [error, setError] = useState(null)
@@ -34,12 +36,7 @@ export default function ImportDialog({ onClose, onDone }) {
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   return (
-    <dialog
-      className="modal modal-open"
-      aria-labelledby="import-title"
-      open
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-    >
+    <dialog className="modal modal-open" aria-labelledby="import-title" open>
       <div className="modal-box flex flex-col gap-4">
         <h3 id="import-title" className="text-lg font-bold">
           Import collections
