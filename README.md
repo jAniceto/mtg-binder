@@ -23,4 +23,4 @@ Then open the address Vite prints (usually http://localhost:5173).
 
 ## Stack
 
-React 19 with plain JavaScript, Vite, and Pico CSS. Card data and images come from the [Scryfall API](https://scryfall.com/docs/api).
+React 19 with plain JavaScript, Vite, Tailwind CSS 4 and daisyUI 5. Card data and images come from the [Scryfall API](https://scryfall.com/docs/api).

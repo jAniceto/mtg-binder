@@ -1,26 +1,6 @@
-/* Small additions on top of Pico CSS. Keep this file short. */
+@import "tailwindcss";
 
-.muted {
-  color: var(--pico-muted-color);
-}
-
-.app-layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 1fr) 2fr;
-  gap: var(--pico-spacing);
-  align-items: start;
-}
-
-.panel h2 {
-  font-size: 1.25rem;
-}
-
-.empty-state {
-  text-align: center;
-}
-
-@media (max-width: 768px) {
-  .app-layout {
-    grid-template-columns: 1fr;
-  }
+/* daisyUI: light by default, dark when the OS prefers dark. */
+@plugin "daisyui" {
+  themes: light --default, dark --prefersdark;
 }

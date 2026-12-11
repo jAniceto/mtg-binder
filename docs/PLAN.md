@@ -17,7 +17,7 @@ Out of scope for v1: foil and language tracking, quantities, binder pages, price
 
 ## Stack recommendation
 
-Use Vite + React with plain JavaScript, one drag-and-drop library, and nothing else at runtime. Everything else (state, storage, fetching, styling) is a few small files of our own.
+Use Vite + React with plain JavaScript, Tailwind CSS with daisyUI for styling, and one drag-and-drop library. Everything else (state, storage, fetching) is a few small files of our own.
 
 | Concern | Choice | Why |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Use Vite + React with plain JavaScript, one drag-and-drop library, and nothing e
 | Persistence | localStorage via a small `storage.js` module | No database; one key per app state, versioned |
 | Card data | Scryfall REST API with plain `fetch` | Free, no key, has every printing and image |
 | Drag and drop | dnd-kit (`@dnd-kit/core` + `@dnd-kit/sortable`) | Handles grids, touch and keyboard; small |
-| Styling | Pico CSS (@picocss/pico) plus one small styles.css | Clean, simple styling of plain HTML elements, with light and dark modes; almost no class names to learn |
+| Styling | Tailwind CSS 4 + daisyUI 5 (via the @tailwindcss/vite plugin) | Modern look; daisyUI gives ready components (card, navbar, button, modal, input) as Tailwind classes, light and dark themes, and no runtime JavaScript |
 | Routing | None at first; a simple view switch in state | Two or three screens do not need a router |
 | Tests (optional) | Vitest for the reducer and import validation | Same config as Vite |
 
@@ -147,7 +147,7 @@ The newer `@dnd-kit/react` package is the project's next-generation API; it can 
 
 Six small steps, each ending in something you can open and try in the browser.
 
-1. **Scaffold.** Vite React JS app, folder layout, basic two-pane layout styled with Pico CSS, README with run instructions.
+1. **Scaffold.** Vite React JS app, folder layout, basic two-pane layout styled with Tailwind and daisyUI, README with run instructions.
 2. **Search.** `scryfall.js` with request queue, debounced search box, autocomplete, results list with small images and error states (no results, 429).
 3. **Printings and collections.** Printing picker (set and collector number), reducer and context, create/rename/delete collections, add to the active collection, saved to localStorage.
 4. **Collection view.** Card grid with remove and note editing, card detail, total count, filter box.
@@ -163,5 +163,5 @@ After v1: deploy to GitHub Pages, refresh card data from Scryfall, prices, deck 
 | Foil and language | Not tracked; English printings only |
 | Collection shape | One continuous ordered list, no binder pages |
 | Quantities | None; one tile per card |
-| Styling | Pico CSS, a small classless library, plus a few custom rules |
+| Styling | Tailwind CSS + daisyUI (replaced Pico CSS on 2026-12-11) |
 | Hosting | Local (npm run dev) for now; GitHub Pages later |
