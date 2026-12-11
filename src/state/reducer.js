@@ -67,6 +67,16 @@ export function reducer(state, action) {
         entries: c.entries.filter((e) => e.id !== action.entryId),
       }))
 
+    // Puts a removed entry back where it was (used by "Undo").
+    case 'entry/restore':
+      return updateCollection(state, action.collectionId, (c) => {
+        if (c.entries.some((e) => e.id === action.entry.id)) return {}
+        const entries = [...c.entries]
+        const index = Math.min(Math.max(action.index, 0), entries.length)
+        entries.splice(index, 0, action.entry)
+        return { entries }
+      })
+
     case 'entry/update':
       return updateCollection(state, action.collectionId, (c) => ({
         entries: c.entries.map((e) => (e.id === action.entryId ? { ...e, note: action.note ?? e.note } : e)),
