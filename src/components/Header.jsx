@@ -1,12 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { buildExport, downloadJson, exportFileName } from '../state/importExport.js'
 import { useCollections } from '../state/useCollections.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import ImportDialog from './ImportDialog.jsx'
 import NameDialog from './NameDialog.jsx'
 
 export default function Header() {
   const { state, dispatch, activeCollection } = useCollections()
-  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | null
+  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | 'import' | null
+  const [message, setMessage] = useState(null)
+  const menuRef = useRef(null)
   const close = () => setDialog(null)
+
+  // Hide the import message after a few seconds.
+  useEffect(() => {
+    if (!message) return
+    const id = setTimeout(() => setMessage(null), 4000)
+    return () => clearTimeout(id)
+  }, [message])
+
+  function closeMenu() {
+    menuRef.current?.removeAttribute('open')
+  }
+
+  function exportAll() {
+    downloadJson(buildExport(state), exportFileName())
+    closeMenu()
+  }
+
+  function exportCurrent() {
+    downloadJson(buildExport(state, activeCollection.id), exportFileName(activeCollection.name))
+    closeMenu()
+  }
 
   return (
     <header className="navbar gap-2 bg-base-100 px-4 shadow-sm">
@@ -36,6 +61,32 @@ export default function Header() {
         <button type="button" className="btn btn-sm btn-ghost text-error" onClick={() => setDialog('delete')}>
           Delete
         </button>
+        <details className="dropdown dropdown-end" ref={menuRef}>
+          <summary className="btn btn-sm btn-outline">Backup</summary>
+          <ul className="menu dropdown-content z-10 mt-1 w-60 rounded-box bg-base-100 p-2 shadow-lg">
+            <li>
+              <button type="button" onClick={exportAll}>
+                Export all collections
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={exportCurrent}>
+                Export “{activeCollection.name}”
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu()
+                  setDialog('import')
+                }}
+              >
+                Import from file…
+              </button>
+            </li>
+          </ul>
+        </details>
       </div>
 
       {dialog === 'create' && (
@@ -72,6 +123,23 @@ export default function Header() {
             close()
           }}
         />
+      )}
+      {dialog === 'import' && (
+        <ImportDialog
+          onClose={close}
+          onDone={(text) => {
+            close()
+            setMessage(text)
+          }}
+        />
+      )}
+
+      {message && (
+        <div className="toast toast-end z-[1000]">
+          <div role="status" className="alert alert-success">
+            {message}
+          </div>
+        </div>
       )}
     </header>
   )

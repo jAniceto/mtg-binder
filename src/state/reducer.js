@@ -111,6 +111,24 @@ export function reducer(state, action) {
         entries: [...c.entries].sort(SORTERS[action.by] ?? (() => 0)),
       }))
 
+    // mode 'replace': imported collections replace everything.
+    // mode 'merge': they are added; on matching ids, onConflict 'overwrite'
+    // replaces the existing collection, 'keep-both' adds a renamed copy.
+    case 'state/import': {
+      const { collections, mode, onConflict = 'keep-both' } = action
+      if (mode === 'replace') {
+        return { ...state, collections, activeCollectionId: collections[0].id }
+      }
+      let merged = [...state.collections]
+      for (const incoming of collections) {
+        const index = merged.findIndex((c) => c.id === incoming.id)
+        if (index === -1) merged.push(incoming)
+        else if (onConflict === 'overwrite') merged[index] = incoming
+        else merged.push({ ...incoming, id: newId('c'), name: `${incoming.name} (imported)` })
+      }
+      return { ...state, collections: merged }
+    }
+
     default:
       throw new Error(`Unknown action: ${action.type}`)
   }
