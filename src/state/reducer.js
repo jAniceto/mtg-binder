@@ -73,6 +73,12 @@ export function reducer(state, action) {
       return updateCollection(state, action.collectionId, (c) => ({ entries: [...c.entries, entry] }))
     }
 
+    // Adds several cards at the end, in order. items: [{ scryfallId, card }]
+    case 'entry/addMany': {
+      const added = action.items.map(({ scryfallId, card }) => ({ id: newId('e'), scryfallId, note: '', card }))
+      return updateCollection(state, action.collectionId, (c) => ({ entries: [...c.entries, ...added] }))
+    }
+
     case 'entry/remove':
       return updateCollection(state, action.collectionId, (c) => ({
         entries: c.entries.filter((e) => e.id !== action.entryId),

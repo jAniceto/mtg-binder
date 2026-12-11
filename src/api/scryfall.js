@@ -51,7 +51,7 @@ function schedule(path, task, signal) {
   return run
 }
 
-async function request(pathOrUrl, { signal } = {}) {
+async function request(pathOrUrl, { signal, method = 'GET', body } = {}) {
   const url = pathOrUrl.startsWith('http') ? pathOrUrl : BASE_URL + pathOrUrl
   const path = new URL(url).pathname
 
@@ -60,15 +60,20 @@ async function request(pathOrUrl, { signal } = {}) {
     async () => {
       let response
       try {
-        response = await fetch(url, { headers: { Accept: 'application/json' }, signal })
+        const options = { method, headers: { Accept: 'application/json' }, signal }
+        if (body !== undefined) {
+          options.headers['Content-Type'] = 'application/json'
+          options.body = JSON.stringify(body)
+        }
+        response = await fetch(url, options)
       } catch (err) {
         if (err.name === 'AbortError') throw err
         throw new ScryfallError('Could not reach Scryfall. Check your internet connection.')
       }
 
-      let body = null
+      let data = null
       try {
-        body = await response.json()
+        data = await response.json()
       } catch {
         // Some failures (for example a proxy error page) are not JSON.
       }
@@ -80,13 +85,13 @@ async function request(pathOrUrl, { signal } = {}) {
             code: 'rate_limited',
           })
         }
-        throw new ScryfallError(body?.details || `Scryfall returned an error (${response.status}).`, {
+        throw new ScryfallError(data?.details || `Scryfall returned an error (${response.status}).`, {
           status: response.status,
-          code: body?.code || '',
-          details: body?.details || '',
+          code: data?.code || '',
+          details: data?.details || '',
         })
       }
-      return body
+      return data
     },
     signal,
   )
@@ -147,4 +152,66 @@ export async function searchPrints(card, { signal } = {}) {
     dir: 'desc',
   })
   return fetchSearchPage(`/cards/search?${params}`, { signal })
+}
+
+const COLLECTION_BATCH = 75
+
+function identifierFor(item) {
+  if (item.set && item.collectorNumber) return { set: item.set, collector_number: item.collectorNumber }
+  if (item.set) return { name: item.name, set: item.set }
+  return { name: item.name }
+}
+
+const norm = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').trim()
+
+// Keys a found card can be matched by: its full name, each face name,
+// and set + collector number.
+function keysForCard(card) {
+  const keys = [`name:${norm(card.name)}`, `cn:${card.set}:${card.collector_number.toLowerCase()}`]
+  for (const face of card.card_faces ?? []) keys.push(`name:${norm(face.name)}`)
+  return keys.flatMap((k) => (k.startsWith('name:') ? [k, `${k}|${card.set}`] : [k]))
+}
+
+function keyForItem(item) {
+  if (item.set && item.collectorNumber) return `cn:${item.set}:${item.collectorNumber.toLowerCase()}`
+  if (item.set) return `name:${norm(item.name)}|${item.set}`
+  return `name:${norm(item.name)}`
+}
+
+// Looks up many cards at once with POST /cards/collection (75 per request).
+// `items` come from parseCardList. Returns { found: [{ item, card }], missing: [item] }
+// in the same order as `items`. Names alone give the newest printing.
+export async function lookupCards(items, { signal, onProgress } = {}) {
+  const byKey = new Map()
+  for (let i = 0; i < items.length; i += COLLECTION_BATCH) {
+    const batch = items.slice(i, i + COLLECTION_BATCH)
+    const body = await request('/cards/collection', {
+      signal,
+      method: 'POST',
+      body: { identifiers: batch.map(identifierFor) },
+    })
+    for (const card of body.data ?? []) {
+      for (const key of keysForCard(card)) if (!byKey.has(key)) byKey.set(key, card)
+    }
+    onProgress?.(Math.min(i + COLLECTION_BATCH, items.length), items.length)
+  }
+
+  const found = []
+  const missing = []
+  for (const item of items) {
+    const card = byKey.get(keyForItem(item))
+    if (card) found.push({ item, card })
+    else missing.push(item)
+  }
+  return { found, missing }
+}
+
+// Best guess for a misspelled name, or null. Uses /cards/named?fuzzy=.
+export async function fuzzyName(name, { signal } = {}) {
+  try {
+    return await request(`/cards/named?fuzzy=${encodeURIComponent(name)}`, { signal })
+  } catch (err) {
+    if (err instanceof ScryfallError && err.status === 404) return null
+    throw err
+  }
 }

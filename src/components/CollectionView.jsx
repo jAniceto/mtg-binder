@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCollections } from '../state/useCollections.js'
+import BulkAddDialog from './BulkAddDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
@@ -25,6 +26,8 @@ function CollectionContent() {
   const [openEntryId, setOpenEntryId] = useState(null)
   const [removed, setRemoved] = useState(null) // { entry, index, collectionId } for "Undo"
   const [pendingSort, setPendingSort] = useState(null) // 'name' | 'set' | 'released'
+  const [bulkOpen, setBulkOpen] = useState(false)
+  const [message, setMessage] = useState(null)
 
   const filterText = filter.trim().toLowerCase()
   const visible = useMemo(
@@ -38,6 +41,13 @@ function CollectionContent() {
     const id = setTimeout(() => setRemoved(null), 6000)
     return () => clearTimeout(id)
   }, [removed])
+
+  // Hide the "Added" message after a few seconds.
+  useEffect(() => {
+    if (!message) return
+    const id = setTimeout(() => setMessage(null), 4000)
+    return () => clearTimeout(id)
+  }, [message])
 
   function remove(entry) {
     const index = entries.findIndex((e) => e.id === entry.id)
@@ -64,47 +74,58 @@ function CollectionContent() {
               {entries.length === 1 ? 'card' : 'cards'}
             </span>
           </div>
-          {entries.length > 0 && (
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-              <select
-                className="select select-sm w-40"
-                aria-label="Sort collection"
-                value=""
-                onChange={(e) => setPendingSort(e.target.value || null)}
-              >
-                <option value="">Sort by…</option>
-                <option value="name">Name</option>
-                <option value="set">Set and number</option>
-                <option value="released">Release date</option>
-              </select>
-              <label className="input input-sm w-full sm:w-64">
-                <svg
-                  className="h-3.5 w-3.5 opacity-50"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  aria-hidden="true"
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setBulkOpen(true)}>
+              Add list
+            </button>
+            {entries.length > 0 && (
+              <>
+                <select
+                  className="select select-sm w-40"
+                  aria-label="Sort collection"
+                  value=""
+                  onChange={(e) => setPendingSort(e.target.value || null)}
                 >
-                  <path d="M3 5h18M6 12h12M10 19h4" />
-                </svg>
-                <input
-                  type="search"
-                  className="grow"
-                  placeholder="Filter by name, set or note"
-                  aria-label="Filter collection"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                />
-              </label>
-            </div>
-          )}
+                  <option value="">Sort by…</option>
+                  <option value="name">Name</option>
+                  <option value="set">Set and number</option>
+                  <option value="released">Release date</option>
+                </select>
+                <label className="input input-sm w-full sm:w-64">
+                  <svg
+                    className="h-3.5 w-3.5 opacity-50"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 5h18M6 12h12M10 19h4" />
+                  </svg>
+                  <input
+                    type="search"
+                    className="grow"
+                    placeholder="Filter by name, set or note"
+                    aria-label="Filter collection"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  />
+                </label>
+              </>
+            )}
+          </div>
         </div>
 
         {entries.length === 0 ? (
           <div className="rounded-box border border-dashed border-base-300 p-10 text-center">
             <p className="font-medium">This collection is empty.</p>
-            <p className="text-sm text-base-content/60">Search for a card and choose a printing to add it.</p>
+            <p className="text-sm text-base-content/60">
+              Search for a card and choose a printing, or{' '}
+              <button type="button" className="link link-primary" onClick={() => setBulkOpen(true)}>
+                paste a list of cards
+              </button>
+              .
+            </p>
           </div>
         ) : visible.length === 0 ? (
           <p className="py-6 text-center text-sm text-base-content/60">No cards match “{filter.trim()}”.</p>
@@ -154,6 +175,24 @@ function CollectionContent() {
             setPendingSort(null)
           }}
         />
+      )}
+
+      {bulkOpen && (
+        <BulkAddDialog
+          onClose={() => setBulkOpen(false)}
+          onDone={(text) => {
+            setBulkOpen(false)
+            setMessage(text)
+          }}
+        />
+      )}
+
+      {message && (
+        <div className="toast toast-end z-[1000]">
+          <div role="status" className="alert alert-success">
+            {message}
+          </div>
+        </div>
       )}
 
       {removed && (

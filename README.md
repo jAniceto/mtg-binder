@@ -8,6 +8,7 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan.
 
 - Search Scryfall by name or [search syntax](https://scryfall.com/docs/syntax) (English cards)
 - Pick an exact printing and add it to a collection; keep several named collections
+- Paste a list of cards ("4 Lightning Bolt", "1 Sol Ring (CMM) 410") to add many at once, with spelling suggestions
 - Drag and drop to order cards (mouse, touch or keyboard), or sort once by name, set or release date
 - Notes per card, filter, remove with undo
 - Backup menu: export all or one collection to JSON, and import (add or replace)
