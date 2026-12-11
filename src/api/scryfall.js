@@ -215,3 +215,60 @@ export async function fuzzyName(name, { signal } = {}) {
     throw err
   }
 }
+
+// ---------- Sets ----------
+
+let setsCache = null
+
+// All sets that have cards, newest first. Cached for the session.
+export async function getSets({ signal } = {}) {
+  if (setsCache) return setsCache
+  const body = await request('/sets', { signal })
+  setsCache = (body.data ?? [])
+    .filter((s) => s.card_count > 0)
+    .sort((a, b) => (b.released_at ?? '').localeCompare(a.released_at ?? ''))
+  return setsCache
+}
+
+// Every English card in a set, in collector number order.
+// Calls onProgress(loaded, total) after each page of up to 175 cards.
+export async function getAllSetCards(setCode, { signal, onProgress } = {}) {
+  const params = new URLSearchParams({
+    q: `e:${setCode} lang:en`,
+    unique: 'prints',
+    order: 'set',
+    dir: 'asc',
+    include_extras: 'true',
+    include_variations: 'true',
+  })
+  const cards = []
+  let page = await fetchSearchPage(`/cards/search?${params}`, { signal })
+  cards.push(...page.cards)
+  onProgress?.(cards.length, page.totalCards)
+  while (page.nextPage) {
+    page = await fetchSearchPage(page.nextPage, { signal })
+    cards.push(...page.cards)
+    onProgress?.(cards.length, page.totalCards)
+  }
+  return cards
+}
+
+// True for cards numbered within the set's printed size (for example 1–281),
+// which leaves out extras such as borderless, showcase and extended-art versions.
+export function isMainSetCard(card, set) {
+  if (!set.printed_size) return true
+  const number = Number.parseInt(card.collector_number, 10)
+  return Number.isFinite(number) && number >= 1 && number <= set.printed_size
+}
+
+// Keeps the first printing of each card (by Oracle id, else name).
+// With cards in collector-number order, that is the regular version.
+export function onePrintingPerCard(cards) {
+  const seen = new Set()
+  return cards.filter((card) => {
+    const key = card.oracle_id ?? card.card_faces?.[0]?.oracle_id ?? card.name.toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
