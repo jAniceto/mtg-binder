@@ -26,6 +26,17 @@ function updateCollection(state, collectionId, change) {
   }
 }
 
+const compareText = (a = '', b = '') => a.localeCompare(b, 'en', { sensitivity: 'base' })
+const compareNumberText = (a = '', b = '') => a.localeCompare(b, 'en', { numeric: true })
+const byName = (a, b) => compareText(a.card.name, b.card.name)
+
+export const SORTERS = {
+  name: (a, b) => byName(a, b) || compareText(a.card.setName, b.card.setName),
+  set: (a, b) =>
+    compareText(a.card.setName, b.card.setName) || compareNumberText(a.card.collectorNumber, b.card.collectorNumber),
+  released: (a, b) => compareText(a.card.releasedAt, b.card.releasedAt) || byName(a, b),
+}
+
 export function reducer(state, action) {
   switch (action.type) {
     case 'collection/create': {
@@ -93,6 +104,12 @@ export function reducer(state, action) {
         entries.splice(to, 0, moved)
         return { entries }
       })
+
+    // One-off sort. It rewrites the saved order, which stays draggable.
+    case 'entry/sort':
+      return updateCollection(state, action.collectionId, (c) => ({
+        entries: [...c.entries].sort(SORTERS[action.by] ?? (() => 0)),
+      }))
 
     default:
       throw new Error(`Unknown action: ${action.type}`)

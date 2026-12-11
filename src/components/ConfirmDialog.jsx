@@ -1,5 +1,5 @@
 // Yes/no modal. Rendered only while open.
-export default function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose }) {
+export default function ConfirmDialog({ title, message, confirmLabel, confirmClass = 'btn-error', onConfirm, onClose }) {
   return (
     <dialog className="modal modal-open" aria-labelledby="confirm-dialog-title" open onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="modal-box flex flex-col gap-4">
@@ -11,7 +11,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, onConfirm,
           <button type="button" className="btn btn-ghost" onClick={onClose} autoFocus>
             Cancel
           </button>
-          <button type="button" className="btn btn-error" onClick={onConfirm}>
+          <button type="button" className={`btn ${confirmClass}`} onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>
