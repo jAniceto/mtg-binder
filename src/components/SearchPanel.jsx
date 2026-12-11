@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { autocomplete, fetchSearchPage, searchCards } from '../api/scryfall.js'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
+import PrintingPicker from './PrintingPicker.jsx'
 import SearchResult from './SearchResult.jsx'
 
 const MIN_QUERY_LENGTH = 2
@@ -12,6 +13,7 @@ export default function SearchPanel() {
   const [suggestions, setSuggestions] = useState([])
   const [results, setResults] = useState(initialResults)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [chosenCard, setChosenCard] = useState(null)
 
   const searchTerm = useDebouncedValue(query.trim(), 400)
   const suggestTerm = useDebouncedValue(query.trim(), 200)
@@ -97,7 +99,7 @@ export default function SearchPanel() {
         {results.cards.length > 0 && (
           <ul className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto pr-1">
             {results.cards.map((card) => (
-              <SearchResult key={card.id} card={card} />
+              <SearchResult key={card.id} card={card} onChoose={setChosenCard} />
             ))}
           </ul>
         )}
@@ -108,6 +110,8 @@ export default function SearchPanel() {
           </button>
         )}
       </div>
+
+      {chosenCard && <PrintingPicker card={chosenCard} onClose={() => setChosenCard(null)} />}
     </section>
   )
 }

@@ -109,7 +109,9 @@ src/
   main.jsx                 React entry
   App.jsx                  layout: Header + SearchPanel + CollectionView
   state/
-    CollectionsContext.jsx provider, useCollections() hook
+    context.js             the React context object
+    CollectionsProvider.jsx reducer + debounced localStorage saving
+    useCollections.js      hook: { state, dispatch, activeCollection, ... }
     reducer.js             all state changes (pure, testable)
     storage.js             load/save localStorage, debounce, quota errors
     importExport.js        build export file, validate + migrate imports
@@ -123,8 +125,13 @@ src/
     CollectionView.jsx     sortable grid, sort/filter toolbar
     CardTile.jsx           image, remove/note menu
     CardDetail.jsx         larger image + note, link to Scryfall
+    NameDialog.jsx         modal for new/rename collection
+    ConfirmDialog.jsx      yes/no modal (delete)
   utils/
     ids.js, cardImage.js   id helper; picks image incl. double-faced cards
+    cardSnapshot.js        card fields stored in an entry
+  hooks/
+    useDebouncedValue.js   debounce for the search box
   styles.css
 ```
 

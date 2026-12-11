@@ -1,0 +1,90 @@
+import { newId } from '../utils/ids.js'
+
+export const SCHEMA_VERSION = 1
+
+function now() {
+  return new Date().toISOString()
+}
+
+export function createCollection(name) {
+  const time = now()
+  return { id: newId('c'), name, createdAt: time, updatedAt: time, entries: [] }
+}
+
+export function createInitialState() {
+  const first = createCollection('My collection')
+  return { schemaVersion: SCHEMA_VERSION, activeCollectionId: first.id, collections: [first] }
+}
+
+// Applies `change` to one collection and bumps its updatedAt.
+function updateCollection(state, collectionId, change) {
+  return {
+    ...state,
+    collections: state.collections.map((c) =>
+      c.id === collectionId ? { ...c, ...change(c), updatedAt: now() } : c,
+    ),
+  }
+}
+
+export function reducer(state, action) {
+  switch (action.type) {
+    case 'collection/create': {
+      const collection = createCollection(action.name.trim() || 'Untitled collection')
+      return {
+        ...state,
+        collections: [...state.collections, collection],
+        activeCollectionId: collection.id,
+      }
+    }
+
+    case 'collection/rename': {
+      const name = action.name.trim()
+      if (!name) return state
+      return updateCollection(state, action.collectionId, () => ({ name }))
+    }
+
+    case 'collection/delete': {
+      const collections = state.collections.filter((c) => c.id !== action.collectionId)
+      if (collections.length === 0) return createInitialState() // Always keep one collection.
+      const activeCollectionId =
+        state.activeCollectionId === action.collectionId ? collections[0].id : state.activeCollectionId
+      return { ...state, collections, activeCollectionId }
+    }
+
+    case 'collection/select': {
+      if (!state.collections.some((c) => c.id === action.collectionId)) return state
+      return { ...state, activeCollectionId: action.collectionId }
+    }
+
+    // Each add is one new tile, even if that printing is already in the list.
+    case 'entry/add': {
+      const entry = { id: newId('e'), scryfallId: action.scryfallId, note: '', card: action.card }
+      return updateCollection(state, action.collectionId, (c) => ({ entries: [...c.entries, entry] }))
+    }
+
+    case 'entry/remove':
+      return updateCollection(state, action.collectionId, (c) => ({
+        entries: c.entries.filter((e) => e.id !== action.entryId),
+      }))
+
+    case 'entry/update':
+      return updateCollection(state, action.collectionId, (c) => ({
+        entries: c.entries.map((e) => (e.id === action.entryId ? { ...e, note: action.note ?? e.note } : e)),
+      }))
+
+    case 'entry/move':
+      return updateCollection(state, action.collectionId, (c) => {
+        const { from, to } = action
+        if (from === to || from < 0 || to < 0 || from >= c.entries.length || to >= c.entries.length) {
+          return {}
+        }
+        const entries = [...c.entries]
+        const [moved] = entries.splice(from, 1)
+        entries.splice(to, 0, moved)
+        return { entries }
+      })
+
+    default:
+      throw new Error(`Unknown action: ${action.type}`)
+  }
+}

@@ -1,15 +1,35 @@
+import CollectionView from './components/CollectionView.jsx'
 import Header from './components/Header.jsx'
 import SearchPanel from './components/SearchPanel.jsx'
-import CollectionView from './components/CollectionView.jsx'
+import CollectionsProvider from './state/CollectionsProvider.jsx'
+import { useCollections } from './state/useCollections.js'
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-base-200">
-      <Header />
-      <main className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-6 p-4 md:grid-cols-[minmax(280px,1fr)_2fr]">
-        <SearchPanel />
-        <CollectionView />
-      </main>
+    <CollectionsProvider>
+      <div className="min-h-screen bg-base-200">
+        <Header />
+        <StorageNotice />
+        <main className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-6 p-4 md:grid-cols-[minmax(280px,1fr)_2fr]">
+          <SearchPanel />
+          <CollectionView />
+        </main>
+      </div>
+    </CollectionsProvider>
+  )
+}
+
+function StorageNotice() {
+  const { storageNotice, dismissStorageNotice } = useCollections()
+  if (!storageNotice) return null
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-4">
+      <div role="alert" className="alert alert-warning">
+        <span>{storageNotice}</span>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={dismissStorageNotice}>
+          Dismiss
+        </button>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,58 @@
+import { SCHEMA_VERSION, createInitialState } from './reducer.js'
+
+export const STORAGE_KEY = 'mtg-binder'
+
+function isValidState(value) {
+  return (
+    value &&
+    typeof value === 'object' &&
+    value.schemaVersion === SCHEMA_VERSION &&
+    Array.isArray(value.collections) &&
+    value.collections.length > 0 &&
+    value.collections.every((c) => c && typeof c.id === 'string' && Array.isArray(c.entries))
+  )
+}
+
+// Reads saved state. Falls back to a fresh state if nothing is saved or
+// the saved data can't be read, and says why in `problem`.
+export function loadState(storage = globalThis.localStorage) {
+  let raw
+  try {
+    raw = storage.getItem(STORAGE_KEY)
+  } catch {
+    return { state: createInitialState(), problem: 'Browser storage is not available, so changes will not be saved.' }
+  }
+  if (raw == null) return { state: createInitialState(), problem: null }
+
+  try {
+    const parsed = JSON.parse(raw)
+    if (!isValidState(parsed)) throw new Error('invalid')
+    const activeExists = parsed.collections.some((c) => c.id === parsed.activeCollectionId)
+    const state = activeExists ? parsed : { ...parsed, activeCollectionId: parsed.collections[0].id }
+    return { state, problem: null }
+  } catch {
+    // Keep the unreadable data so it isn't lost when we save over it.
+    try {
+      storage.setItem(`${STORAGE_KEY}-unreadable-${Date.now()}`, raw)
+    } catch {
+      // Nothing more we can do.
+    }
+    return {
+      state: createInitialState(),
+      problem: 'Your saved collections could not be read. A copy was kept in browser storage and a new collection was started.',
+    }
+  }
+}
+
+// Returns null on success, or a message if saving failed.
+export function saveState(state, storage = globalThis.localStorage) {
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(state))
+    return null
+  } catch (err) {
+    if (err?.name === 'QuotaExceededError') {
+      return 'Browser storage is full, so your latest changes were not saved.'
+    }
+    return 'Your latest changes could not be saved to browser storage.'
+  }
+}

@@ -1,6 +1,6 @@
 import { getImage } from '../utils/cardImage.js'
 
-export default function SearchResult({ card }) {
+export default function SearchResult({ card, onChoose }) {
   const image = getImage(card, 'small')
 
   return (
@@ -26,8 +26,7 @@ export default function SearchResult({ card }) {
           {card.set_name} ({card.set.toUpperCase()}) #{card.collector_number}
         </p>
       </div>
-      {/* Picking a printing and adding it to a collection comes in step 3. */}
-      <button type="button" className="btn btn-sm btn-primary" disabled title="Coming in step 3">
+      <button type="button" className="btn btn-sm btn-primary" onClick={() => onChoose(card)}>
         Choose printing
       </button>
     </li>

@@ -131,3 +131,20 @@ export async function fetchSearchPage(url, { signal } = {}) {
     throw err
   }
 }
+
+// All English printings of a card, newest first.
+// Returns the same shape as searchCards.
+export async function searchPrints(card, { signal } = {}) {
+  const oracleId = card.oracle_id ?? card.card_faces?.[0]?.oracle_id
+  if (!oracleId) {
+    // Very rare (for example some reversible cards); use Scryfall's own link.
+    return fetchSearchPage(card.prints_search_uri, { signal })
+  }
+  const params = new URLSearchParams({
+    q: `oracleid:${oracleId} lang:en`,
+    unique: 'prints',
+    order: 'released',
+    dir: 'desc',
+  })
+  return fetchSearchPage(`/cards/search?${params}`, { signal })
+}
