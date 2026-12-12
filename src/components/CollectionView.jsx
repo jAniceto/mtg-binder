@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { sortedEntries } from '../state/reducer.js'
 import { useCollections } from '../state/useCollections.js'
 import BulkAddDialog from './BulkAddDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
-import ConfirmDialog from './ConfirmDialog.jsx'
 import SortableGrid, { GRID_CLASSES } from './SortableGrid.jsx'
-
-const SORT_LABELS = { name: 'name', set: 'set and number', released: 'release date (oldest first)' }
 
 function matchesFilter(entry, text) {
   const { card } = entry
@@ -25,15 +23,17 @@ function CollectionContent() {
   const [filter, setFilter] = useState('')
   const [openEntryId, setOpenEntryId] = useState(null)
   const [removed, setRemoved] = useState(null) // { entry, index, collectionId } for "Undo"
-  const [pendingSort, setPendingSort] = useState(null) // 'name' | 'set' | 'released'
   const [bulkOpen, setBulkOpen] = useState(false)
   const [message, setMessage] = useState(null)
 
   const filterText = filter.trim().toLowerCase()
-  const visible = useMemo(
-    () => (filterText ? entries.filter((e) => matchesFilter(e, filterText)) : entries),
-    [entries, filterText],
-  )
+  const sortBy = activeCollection.sortBy ?? 'custom'
+  // Drag and drop only makes sense on the full list in custom order.
+  const canDrag = sortBy === 'custom' && !filterText
+  const visible = useMemo(() => {
+    const ordered = sortedEntries(entries, sortBy)
+    return filterText ? ordered.filter((e) => matchesFilter(e, filterText)) : ordered
+  }, [entries, sortBy, filterText])
 
   // Hide the "Undo" message after a few seconds.
   useEffect(() => {
@@ -80,17 +80,25 @@ function CollectionContent() {
             </button>
             {entries.length > 0 && (
               <>
-                <select
-                  className="select select-sm w-40"
-                  aria-label="Sort collection"
-                  value=""
-                  onChange={(e) => setPendingSort(e.target.value || null)}
-                >
-                  <option value="">Sort by…</option>
-                  <option value="name">Name</option>
-                  <option value="set">Set and number</option>
-                  <option value="released">Release date</option>
-                </select>
+                <label className="select select-sm w-52">
+                  <span className="label">Sort by</span>
+                  <select
+                    aria-label="Sort collection"
+                    value={sortBy}
+                    onChange={(e) =>
+                      dispatch({
+                        type: 'collection/setSort',
+                        collectionId: activeCollection.id,
+                        sortBy: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="custom">Custom order</option>
+                    <option value="name">Name</option>
+                    <option value="set">Set and number</option>
+                    <option value="released">Release date</option>
+                  </select>
+                </label>
                 <label className="input input-sm w-full sm:w-64">
                   <svg
                     className="h-3.5 w-3.5 opacity-50"
@@ -131,8 +139,14 @@ function CollectionContent() {
           <p className="py-6 text-center text-sm text-base-content/60">No cards match “{filter.trim()}”.</p>
         ) : (
           <>
-            {filterText ? (
-              // Dragging is off while filtering, so hidden cards can't make the order confusing.
+            {canDrag ? (
+              <SortableGrid
+                entries={entries}
+                onMove={(from, to) => dispatch({ type: 'entry/move', collectionId: activeCollection.id, from, to })}
+                onOpen={(entry) => setOpenEntryId(entry.id)}
+                onRemove={remove}
+              />
+            ) : (
               <ul className={GRID_CLASSES}>
                 {visible.map((entry) => (
                   <li key={entry.id}>
@@ -140,16 +154,13 @@ function CollectionContent() {
                   </li>
                 ))}
               </ul>
-            ) : (
-              <SortableGrid
-                entries={entries}
-                onMove={(from, to) => dispatch({ type: 'entry/move', collectionId: activeCollection.id, from, to })}
-                onOpen={(entry) => setOpenEntryId(entry.id)}
-                onRemove={remove}
-              />
             )}
             <p className="text-xs text-base-content/50">
-              {filterText ? 'Clear the filter to reorder cards.' : 'Drag cards to reorder them.'}
+              {canDrag
+                ? 'Drag cards to reorder them. This custom order is saved.'
+                : sortBy !== 'custom'
+                  ? 'Choose "Custom order" to drag cards. Your custom order is kept.'
+                  : 'Clear the filter to reorder cards.'}
             </p>
           </>
         )}
@@ -160,20 +171,6 @@ function CollectionContent() {
           entryId={openEntryId}
           onClose={() => setOpenEntryId(null)}
           onRemove={() => remove(entries.find((e) => e.id === openEntryId))}
-        />
-      )}
-
-      {pendingSort && (
-        <ConfirmDialog
-          title={`Sort by ${SORT_LABELS[pendingSort]}?`}
-          message={`This replaces the current order of the ${entries.length} cards in "${activeCollection.name}". You can still drag cards afterwards.`}
-          confirmLabel="Sort"
-          confirmClass="btn-primary"
-          onClose={() => setPendingSort(null)}
-          onConfirm={() => {
-            dispatch({ type: 'entry/sort', collectionId: activeCollection.id, by: pendingSort })
-            setPendingSort(null)
-          }}
         />
       )}
 

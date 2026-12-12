@@ -1,5 +1,5 @@
 import { newId } from '../utils/ids.js'
-import { SCHEMA_VERSION } from './reducer.js'
+import { SCHEMA_VERSION, SORT_OPTIONS } from './reducer.js'
 
 export const APP_ID = 'mtg-binder'
 
@@ -63,7 +63,8 @@ export function migrate(data) {
   let current = data
   while (current.schemaVersion < SCHEMA_VERSION) {
     const step = MIGRATIONS[current.schemaVersion]
-    if (!step) throw new ImportError(`This file uses an old format (version ${current.schemaVersion}) that can't be read.`)
+    if (!step)
+      throw new ImportError(`This file uses an old format (version ${current.schemaVersion}) that can't be read.`)
     current = step(current)
   }
   return current
@@ -111,6 +112,7 @@ function cleanCollection(raw, index) {
     name: raw.name.trim(),
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || now,
+    sortBy: SORT_OPTIONS.includes(raw.sortBy) ? raw.sortBy : 'custom',
     entries,
   }
 }
@@ -128,7 +130,7 @@ export function parseImport(text) {
     throw new ImportError("This doesn't look like an MtG Binder export file.")
   }
   if (!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1) {
-    throw new ImportError('This file has no format version, so it can\'t be read.')
+    throw new ImportError("This file has no format version, so it can't be read.")
   }
   if (data.schemaVersion > SCHEMA_VERSION) {
     throw new ImportError('This file was made by a newer version of MtG Binder. Update the app and try again.')

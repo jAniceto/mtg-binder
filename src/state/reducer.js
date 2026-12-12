@@ -8,7 +8,7 @@ function now() {
 
 export function createCollection(name) {
   const time = now()
-  return { id: newId('c'), name, createdAt: time, updatedAt: time, entries: [] }
+  return { id: newId('c'), name, createdAt: time, updatedAt: time, sortBy: 'custom', entries: [] }
 }
 
 export function createInitialState() {
@@ -20,15 +20,21 @@ export function createInitialState() {
 function updateCollection(state, collectionId, change) {
   return {
     ...state,
-    collections: state.collections.map((c) =>
-      c.id === collectionId ? { ...c, ...change(c), updatedAt: now() } : c,
-    ),
+    collections: state.collections.map((c) => (c.id === collectionId ? { ...c, ...change(c), updatedAt: now() } : c)),
   }
 }
 
-const compareText = (a = '', b = '') => a.localeCompare(b, 'en', { sensitivity: 'base' })
+const compareText = (a = '', b = '') => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true })
 const compareNumberText = (a = '', b = '') => a.localeCompare(b, 'en', { numeric: true })
 const byName = (a, b) => compareText(a.card.name, b.card.name)
+
+export const SORT_OPTIONS = ['custom', 'name', 'set', 'released']
+
+// Returns the entries in display order. 'custom' is the saved drag-and-drop order.
+export function sortedEntries(entries, sortBy = 'custom') {
+  const sorter = SORTERS[sortBy]
+  return sorter ? [...entries].sort(sorter) : entries
+}
 
 export const SORTERS = {
   name: (a, b) => byName(a, b) || compareText(a.card.setName, b.card.setName),
@@ -111,11 +117,12 @@ export function reducer(state, action) {
         return { entries }
       })
 
-    // One-off sort. It rewrites the saved order, which stays draggable.
-    case 'entry/sort':
-      return updateCollection(state, action.collectionId, (c) => ({
-        entries: [...c.entries].sort(SORTERS[action.by] ?? (() => 0)),
-      }))
+    // How the collection is shown. The saved custom order (the entries array)
+    // is never changed by this, so 'custom' brings it back.
+    case 'collection/setSort': {
+      if (!SORT_OPTIONS.includes(action.sortBy)) return state
+      return updateCollection(state, action.collectionId, () => ({ sortBy: action.sortBy }))
+    }
 
     // mode 'replace': imported collections replace everything.
     // mode 'merge': they are added; on matching ids, onConflict 'overwrite'
