@@ -24,7 +24,7 @@ export default function CardTile({ entry, onOpen, onRemove, handle, isDragging =
   }
 
   return (
-    <div className={`group relative flex flex-col gap-1 ${isDragging ? 'opacity-30' : ''}`}>
+    <div className={`group relative ${isDragging ? 'opacity-30' : ''}`}>
       <button
         type="button"
         className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -59,16 +59,14 @@ export default function CardTile({ entry, onOpen, onRemove, handle, isDragging =
         </button>
       </div>
 
-      <div className="flex items-center gap-1 text-xs text-base-content/60">
-        <span className="truncate">
-          {card.set.toUpperCase()} #{card.collectorNumber}
+      {/* Small marker on the card when it has a note. */}
+      {entry.note && (
+        <span
+          className="badge badge-sm pointer-events-none absolute bottom-2 left-2 border-none bg-base-100/90 shadow"
+        >
+          note
         </span>
-        {entry.note && (
-          <span className="badge badge-ghost badge-xs shrink-0" title={entry.note}>
-            note
-          </span>
-        )}
-      </div>
+      )}
     </div>
   )
 }
