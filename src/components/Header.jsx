@@ -62,7 +62,7 @@ export default function Header() {
           Delete
         </button>
         <details className="dropdown dropdown-end" ref={menuRef}>
-          <summary className="btn btn-sm btn-outline">Backup</summary>
+          <summary className="btn btn-sm btn-outline">Import / Export</summary>
           <ul className="menu dropdown-content z-10 mt-1 w-60 rounded-box bg-base-100 p-2 shadow-lg">
             <li>
               <button type="button" onClick={exportAll}>
