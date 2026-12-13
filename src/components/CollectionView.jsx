@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { sortedEntries } from '../state/reducer.js'
 import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, saveCardSize } from '../state/storage.js'
 import { useCollections } from '../state/useCollections.js'
-import BulkAddDialog from './BulkAddDialog.jsx'
+import BulkEditDialog from './BulkEditDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
 import SortableGrid, { GRID_CLASSES } from './SortableGrid.jsx'
@@ -25,7 +25,7 @@ function CollectionContent() {
   const [openEntryId, setOpenEntryId] = useState(null)
   const [removed, setRemoved] = useState(null) // { entry, index, collectionId } for "Undo"
   const [bulkOpen, setBulkOpen] = useState(false)
-  const [message, setMessage] = useState(null)
+  const [bulkSaved, setBulkSaved] = useState(null) // { message, previous, collectionId } for "Undo"
   const [cardSize, setCardSize] = useState(() => loadCardSize())
 
   const filterText = filter.trim().toLowerCase()
@@ -44,12 +44,12 @@ function CollectionContent() {
     return () => clearTimeout(id)
   }, [removed])
 
-  // Hide the "Added" message after a few seconds.
+  // Hide the bulk edit "Undo" message after a few seconds.
   useEffect(() => {
-    if (!message) return
-    const id = setTimeout(() => setMessage(null), 4000)
+    if (!bulkSaved) return
+    const id = setTimeout(() => setBulkSaved(null), 8000)
     return () => clearTimeout(id)
-  }, [message])
+  }, [bulkSaved])
 
   function changeCardSize(size) {
     setCardSize(size)
@@ -60,12 +60,18 @@ function CollectionContent() {
     const index = entries.findIndex((e) => e.id === entry.id)
     dispatch({ type: 'entry/remove', collectionId: activeCollection.id, entryId: entry.id })
     setRemoved({ entry, index, collectionId: activeCollection.id })
+    setBulkSaved(null)
     setOpenEntryId(null)
   }
 
   function undoRemove() {
     dispatch({ type: 'entry/restore', ...removed })
     setRemoved(null)
+  }
+
+  function undoBulkEdit() {
+    dispatch({ type: 'entry/replaceAll', collectionId: bulkSaved.collectionId, entries: bulkSaved.previous })
+    setBulkSaved(null)
   }
 
   return (
@@ -87,7 +93,7 @@ function CollectionContent() {
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <button type="button" className="btn btn-sm btn-outline" onClick={() => setBulkOpen(true)}>
-              Add list
+              Bulk edit
             </button>
             {entries.length > 0 && (
               <>
@@ -204,19 +210,23 @@ function CollectionContent() {
       )}
 
       {bulkOpen && (
-        <BulkAddDialog
+        <BulkEditDialog
           onClose={() => setBulkOpen(false)}
-          onDone={(text) => {
+          onDone={(saved) => {
             setBulkOpen(false)
-            setMessage(text)
+            setRemoved(null)
+            setBulkSaved(saved)
           }}
         />
       )}
 
-      {message && (
+      {bulkSaved && (
         <div className="toast toast-end z-[1000]">
           <div role="status" className="alert alert-success">
-            {message}
+            <span>{bulkSaved.message}</span>
+            <button type="button" className="btn btn-sm" onClick={undoBulkEdit}>
+              Undo
+            </button>
           </div>
         </div>
       )}

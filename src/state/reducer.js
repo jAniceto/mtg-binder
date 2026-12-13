@@ -11,6 +11,10 @@ export function createCollection(name) {
   return { id: newId('c'), name, createdAt: time, updatedAt: time, sortBy: 'custom', entries: [] }
 }
 
+export function newEntry({ scryfallId, card }) {
+  return { id: newId('e'), scryfallId, note: '', card }
+}
+
 export function createInitialState() {
   const first = createCollection('My collection')
   return { schemaVersion: SCHEMA_VERSION, activeCollectionId: first.id, collections: [first] }
@@ -75,15 +79,20 @@ export function reducer(state, action) {
 
     // Each add is one new tile, even if that printing is already in the list.
     case 'entry/add': {
-      const entry = { id: newId('e'), scryfallId: action.scryfallId, note: '', card: action.card }
+      const entry = newEntry(action)
       return updateCollection(state, action.collectionId, (c) => ({ entries: [...c.entries, entry] }))
     }
 
     // Adds several cards at the end, in order. items: [{ scryfallId, card }]
     case 'entry/addMany': {
-      const added = action.items.map(({ scryfallId, card }) => ({ id: newId('e'), scryfallId, note: '', card }))
+      const added = action.items.map(newEntry)
       return updateCollection(state, action.collectionId, (c) => ({ entries: [...c.entries, ...added] }))
     }
+
+    // Sets the whole list at once (Bulk edit, and its "Undo"). Kept entries
+    // keep their ids and notes; new ones come from newEntry.
+    case 'entry/replaceAll':
+      return updateCollection(state, action.collectionId, () => ({ entries: action.entries }))
 
     case 'entry/remove':
       return updateCollection(state, action.collectionId, (c) => ({
