@@ -1,14 +1,18 @@
 import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { fetchSearchPage, searchPrints } from '../api/scryfall.js'
+import { fetchSearchPage, getCard, searchPrints } from '../api/scryfall.js'
 import { useCollections } from '../state/useCollections.js'
 import { getImage } from '../utils/cardImage.js'
 import { toCardSnapshot } from '../utils/cardSnapshot.js'
 
-// Modal that lists every English printing of a card. Clicking a printing
-// adds it to the active collection; the picker stays open for more.
-export default function PrintingPicker({ card, onClose }) {
+// Modal that lists every English printing of a card.
+// Add mode (from search): clicking a printing adds it to the active
+// collection, and the picker stays open for more.
+// Change mode (onChoose given, from the card detail): `card` is the saved
+// snapshot, `currentId` its Scryfall id; clicking a printing calls onChoose.
+export default function PrintingPicker({ card, currentId, onChoose, onClose }) {
+  const changing = Boolean(onChoose)
   useEscapeKey(onClose)
   const { dispatch, activeCollection } = useCollections()
   const [prints, setPrints] = useState({ status: 'loading', cards: [], nextPage: null, error: null })
@@ -17,14 +21,18 @@ export default function PrintingPicker({ card, onClose }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    searchPrints(card, { signal: controller.signal })
+    const { signal } = controller
+    // A saved snapshot has no oracle id, so look up the current printing first.
+    const source = card.oracle_id || card.prints_search_uri ? Promise.resolve(card) : getCard(currentId, { signal })
+    source
+      .then((full) => searchPrints(full, { signal }))
       .then((page) => setPrints({ status: 'done', cards: page.cards, nextPage: page.nextPage, error: null }))
       .catch((err) => {
         if (err.name === 'AbortError') return
         setPrints({ status: 'error', cards: [], nextPage: null, error: err.message })
       })
     return () => controller.abort()
-  }, [card])
+  }, [card, currentId])
 
   // Hide the "Added" message after a few seconds.
   useEffect(() => {
@@ -61,10 +69,16 @@ export default function PrintingPicker({ card, onClose }) {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 id="picker-title" className="text-lg font-bold">
-              Choose a printing of {card.name}
+              {changing ? 'Change printing of' : 'Choose a printing of'} {card.name}
             </h3>
             <p className="text-sm text-base-content/60">
-              Click a printing to add it to <strong>{activeCollection.name}</strong>.
+              {changing ? (
+                'Click a printing to use it instead. The card keeps its place and note.'
+              ) : (
+                <>
+                  Click a printing to add it to <strong>{activeCollection.name}</strong>.
+                </>
+              )}
             </p>
           </div>
           <button type="button" className="btn btn-sm btn-circle btn-ghost" onClick={onClose} aria-label="Close">
@@ -88,33 +102,45 @@ export default function PrintingPicker({ card, onClose }) {
 
         {prints.cards.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {prints.cards.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className="flex w-full flex-col items-center gap-1 rounded-box p-2 text-center hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary"
-                  onClick={() => add(p)}
-                  title={`Add ${p.set_name} #${p.collector_number}`}
-                >
-                  {getImage(p, 'normal') ? (
-                    <img
-                      src={getImage(p, 'normal')}
-                      alt={`${p.name}, ${p.set_name}`}
-                      loading="lazy"
-                      className="aspect-[488/680] w-full rounded-lg"
-                    />
-                  ) : (
-                    <div className="flex aspect-[488/680] w-full items-center justify-center rounded-lg bg-base-300 text-xs">
-                      No image
-                    </div>
-                  )}
-                  <span className="w-full truncate text-sm font-medium">{p.set_name}</span>
-                  <span className="text-xs text-base-content/60">
-                    {p.set.toUpperCase()} #{p.collector_number} · {p.released_at?.slice(0, 4)}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {prints.cards.map((p) => {
+              const isCurrent = changing && p.id === currentId
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className={`relative flex w-full flex-col items-center gap-1 rounded-box p-2 text-center hover:bg-base-200 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default ${isCurrent ? 'bg-base-200 ring-2 ring-primary' : ''}`}
+                    onClick={() => (changing ? onChoose(p) : add(p))}
+                    disabled={isCurrent}
+                    aria-current={isCurrent || undefined}
+                    title={
+                      isCurrent
+                        ? 'Current printing'
+                        : `${changing ? 'Use' : 'Add'} ${p.set_name} #${p.collector_number}`
+                    }
+                  >
+                    {isCurrent && (
+                      <span className="badge badge-primary badge-sm absolute left-3 top-3 z-10">Current</span>
+                    )}
+                    {getImage(p, 'normal') ? (
+                      <img
+                        src={getImage(p, 'normal')}
+                        alt={`${p.name}, ${p.set_name}`}
+                        loading="lazy"
+                        className="aspect-[488/680] w-full rounded-lg"
+                      />
+                    ) : (
+                      <div className="flex aspect-[488/680] w-full items-center justify-center rounded-lg bg-base-300 text-xs">
+                        No image
+                      </div>
+                    )}
+                    <span className="w-full truncate text-sm font-medium">{p.set_name}</span>
+                    <span className="text-xs text-base-content/60">
+                      {p.set.toUpperCase()} #{p.collector_number} · {p.released_at?.slice(0, 4)}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
 

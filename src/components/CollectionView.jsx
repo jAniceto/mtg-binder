@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { sortedEntries } from '../state/reducer.js'
 import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, saveCardSize } from '../state/storage.js'
 import { useCollections } from '../state/useCollections.js'
+import { toCardSnapshot } from '../utils/cardSnapshot.js'
 import BulkEditDialog from './BulkEditDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
@@ -26,6 +28,7 @@ function CollectionContent() {
   const [removed, setRemoved] = useState(null) // { entry, index, collectionId } for "Undo"
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulkSaved, setBulkSaved] = useState(null) // { message, previous, collectionId } for "Undo"
+  const [changed, setChanged] = useState(null) // { collectionId, entryId, previous, label } for "Undo"
   const [cardSize, setCardSize] = useState(() => loadCardSize())
 
   const filterText = filter.trim().toLowerCase()
@@ -51,6 +54,41 @@ function CollectionContent() {
     return () => clearTimeout(id)
   }, [bulkSaved])
 
+  // Hide the "Changed printing" message after a few seconds.
+  useEffect(() => {
+    if (!changed) return
+    const id = setTimeout(() => setChanged(null), 6000)
+    return () => clearTimeout(id)
+  }, [changed])
+
+  function changePrinting(entry, printing) {
+    dispatch({
+      type: 'entry/setPrinting',
+      collectionId: activeCollection.id,
+      entryId: entry.id,
+      scryfallId: printing.id,
+      card: toCardSnapshot(printing),
+    })
+    setChanged({
+      collectionId: activeCollection.id,
+      entryId: entry.id,
+      previous: { scryfallId: entry.scryfallId, card: entry.card },
+      label: `${printing.set.toUpperCase()} #${printing.collector_number}`,
+    })
+    setRemoved(null)
+    setBulkSaved(null)
+  }
+
+  function undoChangePrinting() {
+    dispatch({
+      type: 'entry/setPrinting',
+      collectionId: changed.collectionId,
+      entryId: changed.entryId,
+      ...changed.previous,
+    })
+    setChanged(null)
+  }
+
   function changeCardSize(size) {
     setCardSize(size)
     saveCardSize(size)
@@ -61,6 +99,7 @@ function CollectionContent() {
     dispatch({ type: 'entry/remove', collectionId: activeCollection.id, entryId: entry.id })
     setRemoved({ entry, index, collectionId: activeCollection.id })
     setBulkSaved(null)
+    setChanged(null)
     setOpenEntryId(null)
   }
 
@@ -206,6 +245,7 @@ function CollectionContent() {
           entryId={openEntryId}
           onClose={() => setOpenEntryId(null)}
           onRemove={() => remove(entries.find((e) => e.id === openEntryId))}
+          onChangePrinting={changePrinting}
         />
       )}
 
@@ -215,6 +255,7 @@ function CollectionContent() {
           onDone={(saved) => {
             setBulkOpen(false)
             setRemoved(null)
+            setChanged(null)
             setBulkSaved(saved)
           }}
         />
@@ -230,6 +271,20 @@ function CollectionContent() {
           </div>
         </div>
       )}
+
+      {/* On <body> so the open card detail's backdrop doesn't dim it. */}
+      {changed &&
+        createPortal(
+          <div className="toast toast-end z-[1000]">
+            <div role="status" className="alert alert-success">
+              <span>Changed printing to {changed.label}</span>
+              <button type="button" className="btn btn-sm" onClick={undoChangePrinting}>
+                Undo
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {removed && (
         <div className="toast toast-end z-[1000]">

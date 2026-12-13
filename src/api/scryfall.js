@@ -137,6 +137,11 @@ export async function fetchSearchPage(url, { signal } = {}) {
   }
 }
 
+// One printing by its Scryfall id.
+export async function getCard(id, { signal } = {}) {
+  return request(`/cards/${encodeURIComponent(id)}`, { signal })
+}
+
 // All English printings of a card, newest first.
 // Returns the same shape as searchCards.
 export async function searchPrints(card, { signal } = {}) {

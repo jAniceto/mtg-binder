@@ -114,6 +114,14 @@ export function reducer(state, action) {
         entries: c.entries.map((e) => (e.id === action.entryId ? { ...e, note: action.note ?? e.note } : e)),
       }))
 
+    // Swaps an entry's printing. It keeps its id, note and place in the list.
+    case 'entry/setPrinting':
+      return updateCollection(state, action.collectionId, (c) => ({
+        entries: c.entries.map((e) =>
+          e.id === action.entryId ? { ...e, scryfallId: action.scryfallId, card: action.card } : e,
+        ),
+      }))
+
     case 'entry/move':
       return updateCollection(state, action.collectionId, (c) => {
         const { from, to } = action
