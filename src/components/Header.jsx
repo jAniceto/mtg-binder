@@ -4,10 +4,11 @@ import { useCollections } from '../state/useCollections.js'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ImportDialog from './ImportDialog.jsx'
 import NameDialog from './NameDialog.jsx'
+import OfflineDialog from './OfflineDialog.jsx'
 
 export default function Header() {
   const { state, dispatch, activeCollection } = useCollections()
-  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | 'import' | null
+  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | 'import' | 'offline' | null
   const [message, setMessage] = useState(null)
   const menuRef = useRef(null)
   const close = () => setDialog(null)
@@ -85,6 +86,17 @@ export default function Header() {
                 Import from file…
               </button>
             </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu()
+                  setDialog('offline')
+                }}
+              >
+                Offline images…
+              </button>
+            </li>
           </ul>
         </details>
       </div>
@@ -133,6 +145,8 @@ export default function Header() {
           }}
         />
       )}
+
+      {dialog === 'offline' && <OfflineDialog onClose={close} />}
 
       {message && (
         <div className="toast toast-end z-[1000]">

@@ -14,7 +14,8 @@ See [docs/PLAN.md](docs/PLAN.md) for the full plan.
 - Paste a list of cards ("4 Lightning Bolt", "1 Sol Ring (CMM) 410") to add many at once, with spelling suggestions;
 - Custom sort cards by drag-and-drop and remember sorting;
 - Add notes per card;
-- Export/import collections to/from JSON.
+- Export/import collections to/from JSON;
+- Card images are cached in the browser, so collections load fast and work offline;
 - Client side only. All data remains in browser.
 
 
