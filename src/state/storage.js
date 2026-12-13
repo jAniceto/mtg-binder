@@ -81,3 +81,27 @@ export function saveCardSize(size, storage = globalThis.localStorage) {
     // Not worth a warning: the size just won't be remembered.
   }
 }
+
+// Which price the card details show: 'eur', 'usd' or 'tix'. One setting for
+// every collection, kept out of backups like the card size.
+export const PRICE_CURRENCY_KEY = 'mtg-binder-price-currency'
+export const PRICE_CURRENCIES = ['eur', 'usd', 'tix']
+export const PRICE_CURRENCY_DEFAULT = 'eur'
+
+export function loadPriceCurrency(storage = globalThis.localStorage) {
+  try {
+    const value = storage.getItem(PRICE_CURRENCY_KEY)
+    if (PRICE_CURRENCIES.includes(value)) return value
+  } catch {
+    // Fall through to the default.
+  }
+  return PRICE_CURRENCY_DEFAULT
+}
+
+export function savePriceCurrency(currency, storage = globalThis.localStorage) {
+  try {
+    storage.setItem(PRICE_CURRENCY_KEY, currency)
+  } catch {
+    // Not worth a warning: the choice just won't be remembered.
+  }
+}

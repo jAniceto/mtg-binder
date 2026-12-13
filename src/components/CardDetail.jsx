@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useCollections } from '../state/useCollections.js'
 import { useEscapeKey } from '../hooks/useEscapeKey.js'
 import PrintingPicker from './PrintingPicker.jsx'
+import CardPrice from './CardPrice.jsx'
 
 // Modal with a large image, printing info and an editable note.
 // onChangePrinting(entry, printing) swaps the entry to another printing.
@@ -67,7 +68,9 @@ export default function CardDetail({ entryId, onClose, onRemove, onChangePrintin
                     <dd>{card.releasedAt}</dd>
                   </>
                 )}
+                <CardPrice scryfallId={entry.scryfallId} />
               </dl>
+              <p className="-mt-2 text-xs text-base-content/50">Prices from Scryfall, updated once a day.</p>
 
               <label className="flex flex-col gap-1">
                 <span className="text-sm font-medium">Note</span>
