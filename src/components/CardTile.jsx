@@ -59,13 +59,23 @@ export default function CardTile({ entry, onOpen, onRemove, handle, isDragging =
         </button>
       </div>
 
-      {/* Small marker on the card when it has a note. */}
+      {/* Info button when the card has a note: hover or focus shows the note,
+          click opens the details where the note can be edited. */}
       {entry.note && (
-        <span
-          className="badge badge-sm pointer-events-none absolute bottom-2 left-2 border-none bg-base-100/90 shadow"
-        >
-          note
-        </span>
+        <div className="tooltip tooltip-right absolute bottom-1.5 left-1.5">
+          <div className="tooltip-content max-w-60 whitespace-pre-line text-left">{entry.note}</div>
+          <button
+            type="button"
+            className="btn btn-circle btn-xs border-none bg-base-100/90 shadow"
+            onClick={onOpen}
+            aria-label={`Note: ${entry.note}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4M12 8h.01" />
+            </svg>
+          </button>
+        </div>
       )}
     </div>
   )
