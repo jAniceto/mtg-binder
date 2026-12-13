@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sortedEntries } from '../state/reducer.js'
+import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, saveCardSize } from '../state/storage.js'
 import { useCollections } from '../state/useCollections.js'
 import BulkAddDialog from './BulkAddDialog.jsx'
 import CardDetail from './CardDetail.jsx'
@@ -25,6 +26,7 @@ function CollectionContent() {
   const [removed, setRemoved] = useState(null) // { entry, index, collectionId } for "Undo"
   const [bulkOpen, setBulkOpen] = useState(false)
   const [message, setMessage] = useState(null)
+  const [cardSize, setCardSize] = useState(() => loadCardSize())
 
   const filterText = filter.trim().toLowerCase()
   const sortBy = activeCollection.sortBy ?? 'custom'
@@ -49,6 +51,11 @@ function CollectionContent() {
     return () => clearTimeout(id)
   }, [message])
 
+  function changeCardSize(size) {
+    setCardSize(size)
+    saveCardSize(size)
+  }
+
   function remove(entry) {
     const index = entries.findIndex((e) => e.id === entry.id)
     dispatch({ type: 'entry/remove', collectionId: activeCollection.id, entryId: entry.id })
@@ -62,7 +69,11 @@ function CollectionContent() {
   }
 
   return (
-    <section className="card bg-base-100 shadow-sm" aria-labelledby="collection-heading">
+    <section
+      className="card bg-base-100 shadow-sm"
+      aria-labelledby="collection-heading"
+      style={{ '--card-size': `${cardSize}px` }}
+    >
       <div className="card-body gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-baseline gap-3">
@@ -80,6 +91,24 @@ function CollectionContent() {
             </button>
             {entries.length > 0 && (
               <>
+                <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
+                  <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="5" y="2" width="14" height="20" rx="2" />
+                  </svg>
+                  <input
+                    type="range"
+                    className="range range-xs w-28"
+                    min={CARD_SIZE_MIN}
+                    max={CARD_SIZE_MAX}
+                    step={10}
+                    value={cardSize}
+                    aria-label="Card size"
+                    onChange={(e) => changeCardSize(Number(e.target.value))}
+                  />
+                  <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="4" y="0" width="16" height="24" rx="2" />
+                  </svg>
+                </label>
                 <label className="select select-sm w-52">
                   <span className="label">Sort by</span>
                   <select

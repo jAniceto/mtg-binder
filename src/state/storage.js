@@ -56,3 +56,28 @@ export function saveState(state, storage = globalThis.localStorage) {
     return 'Your latest changes could not be saved to browser storage.'
   }
 }
+
+// Card size in the collection grid (minimum tile width in px). One setting
+// for every collection, kept apart from the collections so backups don't change.
+export const CARD_SIZE_KEY = 'mtg-binder-card-size'
+export const CARD_SIZE_MIN = 100
+export const CARD_SIZE_MAX = 300
+export const CARD_SIZE_DEFAULT = 150
+
+export function loadCardSize(storage = globalThis.localStorage) {
+  try {
+    const value = Number(storage.getItem(CARD_SIZE_KEY))
+    if (value >= CARD_SIZE_MIN && value <= CARD_SIZE_MAX) return value
+  } catch {
+    // Fall through to the default.
+  }
+  return CARD_SIZE_DEFAULT
+}
+
+export function saveCardSize(size, storage = globalThis.localStorage) {
+  try {
+    storage.setItem(CARD_SIZE_KEY, String(size))
+  } catch {
+    // Not worth a warning: the size just won't be remembered.
+  }
+}
