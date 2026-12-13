@@ -134,10 +134,10 @@ export default function BulkEditDialog({ onClose, onDone }) {
       <div className="modal-box flex max-h-[90vh] w-11/12 max-w-2xl flex-col gap-4">
         <div>
           <h3 id="bulk-title" className="text-lg font-bold">
-            Bulk edit
+            Bulk edit {activeCollection.name}
           </h3>
           <p className="text-sm text-base-content/60">
-            <strong>{activeCollection.name}</strong>, one card per line in your custom order. Add lines like{' '}
+            <strong>{activeCollection.name}</strong>: one card per line in your custom order. Add lines like{' '}
             <code>Sol Ring</code>, <code>4 Lightning Bolt</code> or <code>1 Sol Ring (CMM) 410</code>, delete lines to
             remove cards, or move lines to reorder. Names alone get the newest English printing.
           </p>

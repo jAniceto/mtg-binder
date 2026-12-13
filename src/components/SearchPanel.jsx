@@ -65,7 +65,7 @@ export default function SearchPanel() {
     <section className="card bg-base-100 shadow-sm" aria-labelledby="search-heading">
       <div className="card-body gap-4">
         <h2 id="search-heading" className="card-title">
-          Search
+          Add cards to collection
         </h2>
 
         <form role="search" onSubmit={(e) => e.preventDefault()}>
@@ -78,7 +78,7 @@ export default function SearchPanel() {
               type="search"
               name="q"
               className="grow"
-              placeholder="Search cards, e.g. Sol Ring or t:dragon c:r"
+              placeholder="Search cards, e.g. Sol Ring"
               aria-label="Search cards"
               autoComplete="off"
               list={listId}
@@ -127,7 +127,7 @@ function SearchStatus({ results }) {
   if (results.status === 'idle') {
     return (
       <p className="text-sm text-base-content/60">
-        Type at least {MIN_QUERY_LENGTH} characters. Scryfall search syntax works too.
+        Type at least {MIN_QUERY_LENGTH} characters to search. Scryfall search syntax works too.
       </p>
     )
   }

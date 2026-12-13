@@ -115,7 +115,7 @@ export default function Header() {
       {dialog === 'delete' && (
         <ConfirmDialog
           title="Delete collection?"
-          message={`"${activeCollection.name}" and its ${activeCollection.entries.length} cards will be removed from this browser. Export it first if you want a backup.`}
+          message={`"${activeCollection.name}" and its ${activeCollection.entries.length} cards will be removed. You can export first if you want a backup.`}
           confirmLabel="Delete"
           onClose={close}
           onConfirm={() => {

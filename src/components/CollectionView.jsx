@@ -131,9 +131,6 @@ function CollectionContent() {
             </span>
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => setBulkOpen(true)}>
-              Bulk edit
-            </button>
             {entries.length > 0 && (
               <>
                 <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
@@ -195,6 +192,9 @@ function CollectionContent() {
                 </label>
               </>
             )}
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setBulkOpen(true)}>
+              Bulk edit
+            </button>
           </div>
         </div>
 

@@ -116,7 +116,7 @@ export default function SetPanel() {
     <section className="card bg-base-100 shadow-sm" aria-labelledby="set-heading">
       <div className="card-body gap-4">
         <h2 id="set-heading" className="card-title">
-          Add a set
+          Add a set to collection
         </h2>
 
         <label className="input w-full">
