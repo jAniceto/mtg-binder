@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getCard } from '../api/scryfall.js'
-import { PRICE_CURRENCIES, loadPriceCurrency, savePriceCurrency } from '../state/storage.js'
+import { usePriceCurrency } from '../hooks/usePriceCurrency.js'
+import { PRICE_CURRENCIES } from '../state/storage.js'
 import { pickPrice } from '../utils/price.js'
 
 // Today's price of one printing. Fetched from Scryfall each time the details
 // open, so it is never stale; prices are not stored in the collection.
 export default function CardPrice({ scryfallId }) {
-  const [currency, setCurrency] = useState(loadPriceCurrency)
+  const [currency, choose] = usePriceCurrency()
   const [result, setResult] = useState({ id: null, card: null, error: '' })
 
   useEffect(() => {
@@ -18,11 +19,6 @@ export default function CardPrice({ scryfallId }) {
       })
     return () => controller.abort()
   }, [scryfallId])
-
-  function choose(value) {
-    setCurrency(value)
-    savePriceCurrency(value)
-  }
 
   const loading = result.id !== scryfallId
   const price = result.card ? pickPrice(result.card, currency) : null

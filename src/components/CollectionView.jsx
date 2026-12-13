@@ -7,6 +7,7 @@ import { toCardSnapshot } from '../utils/cardSnapshot.js'
 import BulkEditDialog from './BulkEditDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
+import CollectionValue from './CollectionValue.jsx'
 import SortableGrid, { GRID_CLASSES } from './SortableGrid.jsx'
 
 function matchesFilter(entry, text) {
@@ -121,7 +122,7 @@ function CollectionContent() {
     >
       <div className="card-body gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <h2 id="collection-heading" className="card-title">
               {activeCollection.name}
             </h2>
@@ -129,6 +130,9 @@ function CollectionContent() {
               {filterText ? `${visible.length} of ${entries.length}` : entries.length}{' '}
               {entries.length === 1 ? 'card' : 'cards'}
             </span>
+            {entries.length > 0 && (
+              <CollectionValue entries={entries} visible={visible} filtered={Boolean(filterText)} />
+            )}
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             {entries.length > 0 && (

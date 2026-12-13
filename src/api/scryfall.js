@@ -211,6 +211,25 @@ export async function lookupCards(items, { signal, onProgress } = {}) {
   return { found, missing }
 }
 
+// Fetches printings by Scryfall id with POST /cards/collection (75 per request).
+// Calls onBatch(cards) as each batch arrives. Ids Scryfall doesn't know are
+// simply left out of the results.
+export async function getCardsByIds(ids, { signal, onBatch } = {}) {
+  const cards = []
+  for (let i = 0; i < ids.length; i += COLLECTION_BATCH) {
+    const batch = ids.slice(i, i + COLLECTION_BATCH)
+    const body = await request('/cards/collection', {
+      signal,
+      method: 'POST',
+      body: { identifiers: batch.map((id) => ({ id })) },
+    })
+    const data = body.data ?? []
+    cards.push(...data)
+    onBatch?.(data, batch)
+  }
+  return cards
+}
+
 // Best guess for a misspelled name, or null. Uses /cards/named?fuzzy=.
 export async function fuzzyName(name, { signal } = {}) {
   try {
