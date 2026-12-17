@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useCollectionPrices } from '../hooks/useCollectionPrices.js'
+import { usePriceCurrency } from '../hooks/usePriceCurrency.js'
 import { sortedEntries } from '../state/reducer.js'
 import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, saveCardSize } from '../state/storage.js'
 import { useCollections } from '../state/useCollections.js'
 import { toCardSnapshot } from '../utils/cardSnapshot.js'
+import { pickPrice } from '../utils/price.js'
 import BulkEditDialog from './BulkEditDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
@@ -36,10 +39,19 @@ function CollectionContent() {
   const sortBy = activeCollection.sortBy ?? 'custom'
   // Drag and drop only makes sense on the full list in custom order.
   const canDrag = sortBy === 'custom' && !filterText
+  // Today's prices, shared by the collection value and the price sort.
+  const [currency] = usePriceCurrency()
+  const ids = useMemo(() => entries.map((e) => e.scryfallId), [entries])
+  const prices = useCollectionPrices(ids)
+  const { pricesById } = prices
   const visible = useMemo(() => {
-    const ordered = sortedEntries(entries, sortBy)
+    const priceOf = (entry) => {
+      const cardPrices = pricesById.get(entry.scryfallId)
+      return cardPrices ? pickPrice({ prices: cardPrices }, currency).amount : null
+    }
+    const ordered = sortedEntries(entries, sortBy, { priceOf })
     return filterText ? ordered.filter((e) => matchesFilter(e, filterText)) : ordered
-  }, [entries, sortBy, filterText])
+  }, [entries, sortBy, filterText, pricesById, currency])
 
   // Hide the "Undo" message after a few seconds.
   useEffect(() => {
@@ -131,7 +143,7 @@ function CollectionContent() {
               {entries.length === 1 ? 'card' : 'cards'}
             </span>
             {entries.length > 0 && (
-              <CollectionValue entries={entries} visible={visible} filtered={Boolean(filterText)} />
+              <CollectionValue entries={entries} visible={visible} filtered={Boolean(filterText)} prices={prices} />
             )}
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -172,6 +184,7 @@ function CollectionContent() {
                     <option value="name">Name</option>
                     <option value="set">Set and number</option>
                     <option value="released">Release date</option>
+                    <option value="price">Price</option>
                   </select>
                 </label>
                 <label className="input input-sm w-full sm:w-64">
@@ -236,9 +249,11 @@ function CollectionContent() {
             <p className="text-xs text-base-content/50">
               {canDrag
                 ? 'Drag cards to reorder them. This custom order is saved.'
-                : sortBy !== 'custom'
-                  ? 'Choose "Custom order" to drag cards. Your custom order is kept.'
-                  : 'Clear the filter to reorder cards.'}
+                : sortBy === 'price'
+                  ? `Highest ${currency.toUpperCase()} price first, cards without a price last. Choose "Custom order" to drag cards.`
+                  : sortBy !== 'custom'
+                    ? 'Choose "Custom order" to drag cards. Your custom order is kept.'
+                    : 'Clear the filter to reorder cards.'}
             </p>
           </>
         )}

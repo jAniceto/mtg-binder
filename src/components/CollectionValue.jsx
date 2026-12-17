@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { useCollectionPrices } from '../hooks/useCollectionPrices.js'
 import { usePriceCurrency } from '../hooks/usePriceCurrency.js'
 import { PRICE_CURRENCIES } from '../state/storage.js'
 import { formatPrice, pickPrice } from '../utils/price.js'
@@ -19,10 +18,10 @@ function total(entries, pricesById, currency) {
 
 // Total value of the collection for the collection header. `visible` is the
 // filtered list; when it differs from `entries` both totals are shown.
-export default function CollectionValue({ entries, visible, filtered }) {
+// `prices` comes from useCollectionPrices in CollectionView (also used to sort).
+export default function CollectionValue({ entries, visible, filtered, prices }) {
   const [currency, setCurrency] = usePriceCurrency()
-  const ids = useMemo(() => entries.map((e) => e.scryfallId), [entries])
-  const { pricesById, loading, error, refresh } = useCollectionPrices(ids)
+  const { pricesById, loading, error, refresh } = prices
 
   const all = useMemo(() => total(entries, pricesById, currency), [entries, pricesById, currency])
   const shown = useMemo(() => total(visible, pricesById, currency), [visible, pricesById, currency])

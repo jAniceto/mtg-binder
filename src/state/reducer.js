@@ -32,12 +32,26 @@ const compareText = (a = '', b = '') => a.localeCompare(b, 'en', { sensitivity: 
 const compareNumberText = (a = '', b = '') => a.localeCompare(b, 'en', { numeric: true })
 const byName = (a, b) => compareText(a.card.name, b.card.name)
 
-export const SORT_OPTIONS = ['custom', 'name', 'set', 'released']
+export const SORT_OPTIONS = ['custom', 'name', 'set', 'released', 'price']
 
 // Returns the entries in display order. 'custom' is the saved drag-and-drop order.
-export function sortedEntries(entries, sortBy = 'custom') {
+// 'price' needs `priceOf(entry)`, which returns a number or null (no price).
+export function sortedEntries(entries, sortBy = 'custom', { priceOf } = {}) {
+  if (sortBy === 'price') return sortByPrice(entries, priceOf ?? (() => null))
   const sorter = SORTERS[sortBy]
   return sorter ? [...entries].sort(sorter) : entries
+}
+
+// Highest price first; cards without a price go last, by name.
+function sortByPrice(entries, priceOf) {
+  const amounts = new Map(entries.map((e) => [e.id, priceOf(e)]))
+  const valid = (n) => n != null && !Number.isNaN(n)
+  return [...entries].sort((a, b) => {
+    const pa = amounts.get(a.id)
+    const pb = amounts.get(b.id)
+    if (valid(pa) !== valid(pb)) return valid(pa) ? -1 : 1
+    return (valid(pa) ? pb - pa : 0) || SORTERS.name(a, b)
+  })
 }
 
 export const SORTERS = {
