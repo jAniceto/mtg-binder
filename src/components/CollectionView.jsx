@@ -10,9 +10,11 @@ import { BINDER_GRIDS } from '../utils/binderPages.js'
 import { pickPrice } from '../utils/price.js'
 import BinderPreview from './BinderPreview.jsx'
 import BulkEditDialog from './BulkEditDialog.jsx'
+import CardTable from './CardTable.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
 import CollectionValue from './CollectionValue.jsx'
+import ColumnPicker from './ColumnPicker.jsx'
 import SortableGrid, { GRID_CLASSES } from './SortableGrid.jsx'
 
 function matchesFilter(entry, text) {
@@ -36,8 +38,9 @@ function CollectionContent() {
   const [bulkSaved, setBulkSaved] = useState(null) // { message, previous, collectionId } for "Undo"
   const [changed, setChanged] = useState(null) // { collectionId, entryId, previous, label } for "Undo"
   const [cardSize, setCardSize] = useState(() => loadCardSize())
-  const [view, setView] = useState(() => loadView()) // { mode: 'grid' | 'binder', grid, spreads }
+  const [view, setView] = useState(() => loadView()) // { mode: 'grid' | 'binder' | 'table', grid, spreads, columns }
   const binder = view.mode === 'binder'
+  const table = view.mode === 'table'
 
   const filterText = filter.trim().toLowerCase()
   const sortBy = activeCollection.sortBy ?? 'custom'
@@ -47,7 +50,7 @@ function CollectionContent() {
   const [currency] = usePriceCurrency()
   const ids = useMemo(() => entries.map((e) => e.scryfallId), [entries])
   const prices = useCollectionPrices(ids)
-  const { pricesById } = prices
+  const { pricesById, cardsById } = prices
   const ordered = useMemo(() => {
     const priceOf = (entry) => {
       const cardPrices = pricesById.get(entry.scryfallId)
@@ -163,41 +166,43 @@ function CollectionContent() {
             {entries.length > 0 && (
               <>
                 <div className="join" role="group" aria-label="View">
-                  <button
-                    type="button"
-                    className={`btn btn-sm join-item ${binder ? 'btn-outline' : 'btn-active btn-neutral'}`}
-                    aria-pressed={!binder}
-                    onClick={() => changeView({ mode: 'grid' })}
-                  >
-                    Cards
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn btn-sm join-item ${binder ? 'btn-active btn-neutral' : 'btn-outline'}`}
-                    aria-pressed={binder}
-                    onClick={() => changeView({ mode: 'binder' })}
-                  >
-                    Binder pages
-                  </button>
+                  {[
+                    ['grid', 'Cards'],
+                    ['binder', 'Binder pages'],
+                    ['table', 'Table'],
+                  ].map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`btn btn-sm join-item ${view.mode === mode ? 'btn-active btn-neutral' : 'btn-outline'}`}
+                      aria-pressed={view.mode === mode}
+                      onClick={() => changeView({ mode })}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
-                  <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="5" y="2" width="14" height="20" rx="2" />
-                  </svg>
-                  <input
-                    type="range"
-                    className="range range-xs w-28"
-                    min={CARD_SIZE_MIN}
-                    max={CARD_SIZE_MAX}
-                    step={10}
-                    value={cardSize}
-                    aria-label="Card size"
-                    onChange={(e) => changeCardSize(Number(e.target.value))}
-                  />
-                  <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <rect x="4" y="0" width="16" height="24" rx="2" />
-                  </svg>
-                </label>
+                {!table && (
+                  <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
+                    <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="5" y="2" width="14" height="20" rx="2" />
+                    </svg>
+                    <input
+                      type="range"
+                      className="range range-xs w-28"
+                      min={CARD_SIZE_MIN}
+                      max={CARD_SIZE_MAX}
+                      step={10}
+                      value={cardSize}
+                      aria-label="Card size"
+                      onChange={(e) => changeCardSize(Number(e.target.value))}
+                    />
+                    <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="4" y="0" width="16" height="24" rx="2" />
+                    </svg>
+                  </label>
+                )}
+                {table && <ColumnPicker columnIds={view.columns} onChange={(columns) => changeView({ columns })} />}
                 <label className="select select-sm w-52">
                   <span className="label">Sort by</span>
                   <select
@@ -296,12 +301,29 @@ function CollectionContent() {
               onRemove={remove}
             />
             <p className="text-xs text-base-content/50">
-              A preview of how the cards fill binder pages, in the current sort order. Choose “Cards” and “Custom
-              order” to drag cards.
+              A preview of how the cards fill binder pages, in the current sort order. Choose “Cards” and “Custom order”
+              to drag cards.
             </p>
           </>
         ) : visible.length === 0 ? (
           <p className="py-6 text-center text-sm text-base-content/60">No cards match “{filter.trim()}”.</p>
+        ) : table ? (
+          <>
+            <CardTable
+              entries={visible}
+              columnIds={view.columns}
+              cardsById={cardsById}
+              loading={prices.loading}
+              error={prices.error}
+              currency={currency}
+              onOpen={(entry) => setOpenEntryId(entry.id)}
+              onRemove={remove}
+            />
+            <p className="text-xs text-base-content/50">
+              Click a row to see the card. Rows follow the current sort and filter; choose “Cards” and “Custom order” to
+              drag cards.
+            </p>
+          </>
         ) : (
           <>
             {canDrag ? (

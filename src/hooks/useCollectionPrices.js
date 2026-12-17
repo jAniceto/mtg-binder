@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCardsByIds } from '../api/scryfall.js'
 
-// Today's prices for many printings, kept in memory for this browser session
-// only (never in localStorage or backups). Maps scryfallId -> Scryfall
-// `prices` object, or null when Scryfall doesn't know the id.
-const priceCache = new Map()
+// Today's Scryfall data for many printings (prices, rules text, flavor text...),
+// kept in memory for this browser session only (never in localStorage or
+// backups). Maps scryfallId -> full Scryfall card, or null when Scryfall
+// doesn't know the id.
+const cardCache = new Map()
 
-// Returns { pricesById, loading, error, refresh } for the given ids. Only ids
-// not fetched yet this session are requested, so adding a card fetches one.
+// Returns { pricesById, cardsById, loading, error, refresh } for the given ids.
+// pricesById maps to each card's `prices`; cardsById to the whole card (used
+// by the table view). Only ids not fetched yet this session are requested, so
+// adding a card fetches one.
 export function useCollectionPrices(ids) {
   const [version, setVersion] = useState(0) // bumps when the cache changes
   const [failed, setFailed] = useState({ key: null, error: '' })
@@ -15,7 +18,7 @@ export function useCollectionPrices(ids) {
   const unique = useMemo(() => [...new Set(ids)], [ids])
   // `version` is a dependency so these are recomputed after the cache changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const missing = useMemo(() => unique.filter((id) => !priceCache.has(id)), [unique, version])
+  const missing = useMemo(() => unique.filter((id) => !cardCache.has(id)), [unique, version])
   const missingKey = missing.join(',')
 
   useEffect(() => {
@@ -25,8 +28,8 @@ export function useCollectionPrices(ids) {
     getCardsByIds(wanted, {
       signal: controller.signal,
       onBatch: (cards, batchIds) => {
-        for (const id of batchIds) priceCache.set(id, null)
-        for (const card of cards) priceCache.set(card.id, card.prices ?? {})
+        for (const id of batchIds) cardCache.set(id, null)
+        for (const card of cards) cardCache.set(card.id, card)
       },
     })
       .then(() => setVersion((v) => v + 1))
@@ -41,18 +44,24 @@ export function useCollectionPrices(ids) {
   const error = missingKey && failed.key === missingKey ? failed.error : ''
   const loading = missing.length > 0 && !error
 
-  const pricesById = useMemo(() => {
+  const cardsById = useMemo(() => {
     const map = new Map()
-    for (const id of unique) if (priceCache.has(id)) map.set(id, priceCache.get(id))
+    for (const id of unique) if (cardCache.has(id)) map.set(id, cardCache.get(id))
     return map
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unique, version])
 
+  const pricesById = useMemo(() => {
+    const map = new Map()
+    for (const [id, card] of cardsById) map.set(id, card ? (card.prices ?? {}) : null)
+    return map
+  }, [cardsById])
+
   function refresh() {
-    for (const id of unique) priceCache.delete(id)
+    for (const id of unique) cardCache.delete(id)
     setFailed({ key: null, error: '' })
     setVersion((v) => v + 1)
   }
 
-  return { pricesById, loading, error, refresh }
+  return { pricesById, cardsById, loading, error, refresh }
 }

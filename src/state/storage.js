@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION, createInitialState } from './reducer.js'
+import { COLUMN_IDS, DEFAULT_COLUMNS } from '../utils/tableColumns.js'
 
 export const STORAGE_KEY = 'mtg-binder'
 
@@ -39,7 +40,8 @@ export function loadState(storage = globalThis.localStorage) {
     }
     return {
       state: createInitialState(),
-      problem: 'Your saved collections could not be read. A copy was kept in browser storage and a new collection was started.',
+      problem:
+        'Your saved collections could not be read. A copy was kept in browser storage and a new collection was started.',
     }
   }
 }
@@ -106,26 +108,30 @@ export function savePriceCurrency(currency, storage = globalThis.localStorage) {
   }
 }
 
-// Collection view: 'grid' (the card list) or 'binder' (binder page preview),
-// with the binder's pocket grid and whether pages are shown as facing pairs.
+// Collection view: 'grid' (the card list), 'binder' (binder page preview) or
+// 'table' (a text table), with the binder's pocket grid, whether pages are
+// shown as facing pairs, and which table columns are shown.
 // One setting for every collection, kept out of backups like the card size.
 export const VIEW_KEY = 'mtg-binder-view'
-export const VIEW_DEFAULT = { mode: 'grid', grid: '3x3', spreads: true }
+export const VIEW_MODES = ['grid', 'binder', 'table']
+export const VIEW_DEFAULT = { mode: 'grid', grid: '3x3', spreads: true, columns: DEFAULT_COLUMNS }
 
 export function loadView(storage = globalThis.localStorage) {
   try {
     const saved = JSON.parse(storage.getItem(VIEW_KEY))
     if (saved && typeof saved === 'object') {
+      const columns = Array.isArray(saved.columns) ? saved.columns.filter((id) => COLUMN_IDS.includes(id)) : null
       return {
-        mode: saved.mode === 'binder' ? 'binder' : 'grid',
+        mode: VIEW_MODES.includes(saved.mode) ? saved.mode : 'grid',
         grid: typeof saved.grid === 'string' ? saved.grid : VIEW_DEFAULT.grid,
         spreads: saved.spreads !== false,
+        columns: columns?.length ? columns : [...DEFAULT_COLUMNS],
       }
     }
   } catch {
     // Fall through to the default.
   }
-  return { ...VIEW_DEFAULT }
+  return { ...VIEW_DEFAULT, columns: [...DEFAULT_COLUMNS] }
 }
 
 export function saveView(view, storage = globalThis.localStorage) {
