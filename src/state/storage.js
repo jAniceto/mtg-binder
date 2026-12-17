@@ -109,11 +109,11 @@ export function savePriceCurrency(currency, storage = globalThis.localStorage) {
 }
 
 // Collection view: 'grid' (the card list), 'binder' (binder page preview) or
-// 'table' (a text table), with the binder's pocket grid, whether pages are
+// 'table' (a text table), 'stats' (collection statistics), with the binder's pocket grid, whether pages are
 // shown as facing pairs, and which table columns are shown.
 // One setting for every collection, kept out of backups like the card size.
 export const VIEW_KEY = 'mtg-binder-view'
-export const VIEW_MODES = ['grid', 'binder', 'table']
+export const VIEW_MODES = ['grid', 'binder', 'table', 'stats']
 export const VIEW_DEFAULT = { mode: 'grid', grid: '3x3', spreads: true, columns: DEFAULT_COLUMNS }
 
 export function loadView(storage = globalThis.localStorage) {

@@ -16,6 +16,7 @@ import CardTile from './CardTile.jsx'
 import CollectionValue from './CollectionValue.jsx'
 import ColumnPicker from './ColumnPicker.jsx'
 import SortableGrid, { GRID_CLASSES } from './SortableGrid.jsx'
+import StatsView from './StatsView.jsx'
 
 function matchesFilter(entry, text) {
   const { card } = entry
@@ -38,9 +39,10 @@ function CollectionContent() {
   const [bulkSaved, setBulkSaved] = useState(null) // { message, previous, collectionId } for "Undo"
   const [changed, setChanged] = useState(null) // { collectionId, entryId, previous, label } for "Undo"
   const [cardSize, setCardSize] = useState(() => loadCardSize())
-  const [view, setView] = useState(() => loadView()) // { mode: 'grid' | 'binder' | 'table', grid, spreads, columns }
+  const [view, setView] = useState(() => loadView()) // { mode: 'grid' | 'binder' | 'table' | 'stats', grid, spreads, columns }
   const binder = view.mode === 'binder'
   const table = view.mode === 'table'
+  const stats = view.mode === 'stats'
 
   const filterText = filter.trim().toLowerCase()
   const sortBy = activeCollection.sortBy ?? 'custom'
@@ -170,6 +172,7 @@ function CollectionContent() {
                     ['grid', 'Cards'],
                     ['binder', 'Binder pages'],
                     ['table', 'Table'],
+                    ['stats', 'Stats'],
                   ].map(([mode, label]) => (
                     <button
                       key={mode}
@@ -182,7 +185,7 @@ function CollectionContent() {
                     </button>
                   ))}
                 </div>
-                {!table && (
+                {!table && !stats && (
                   <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
                     <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <rect x="5" y="2" width="14" height="20" rx="2" />
@@ -203,26 +206,28 @@ function CollectionContent() {
                   </label>
                 )}
                 {table && <ColumnPicker columnIds={view.columns} onChange={(columns) => changeView({ columns })} />}
-                <label className="select select-sm w-52">
-                  <span className="label">Sort by</span>
-                  <select
-                    aria-label="Sort collection"
-                    value={sortBy}
-                    onChange={(e) =>
-                      dispatch({
-                        type: 'collection/setSort',
-                        collectionId: activeCollection.id,
-                        sortBy: e.target.value,
-                      })
-                    }
-                  >
-                    <option value="custom">Custom order</option>
-                    <option value="name">Name</option>
-                    <option value="set">Set and number</option>
-                    <option value="released">Release date</option>
-                    <option value="price">Price</option>
-                  </select>
-                </label>
+                {!stats && (
+                  <label className="select select-sm w-52">
+                    <span className="label">Sort by</span>
+                    <select
+                      aria-label="Sort collection"
+                      value={sortBy}
+                      onChange={(e) =>
+                        dispatch({
+                          type: 'collection/setSort',
+                          collectionId: activeCollection.id,
+                          sortBy: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="custom">Custom order</option>
+                      <option value="name">Name</option>
+                      <option value="set">Set and number</option>
+                      <option value="released">Release date</option>
+                      <option value="price">Price</option>
+                    </select>
+                  </label>
+                )}
                 <label className="input input-sm w-full sm:w-64">
                   <svg
                     className="h-3.5 w-3.5 opacity-50"
@@ -307,6 +312,23 @@ function CollectionContent() {
           </>
         ) : visible.length === 0 ? (
           <p className="py-6 text-center text-sm text-base-content/60">No cards match “{filter.trim()}”.</p>
+        ) : stats ? (
+          <>
+            <StatsView
+              entries={visible}
+              cardsById={cardsById}
+              loading={prices.loading}
+              error={prices.error}
+              currency={currency}
+              onOpen={(entry) => setOpenEntryId(entry.id)}
+            />
+            <p className="text-xs text-base-content/50">
+              {filterText
+                ? `Stats for the ${visible.length} ${visible.length === 1 ? 'card' : 'cards'} matching the filter.`
+                : 'Stats for the whole collection. Use the filter to see stats for part of it, e.g. one set.'}{' '}
+              Prices change daily; the value uses the currency chosen above.
+            </p>
+          </>
         ) : table ? (
           <>
             <CardTable
