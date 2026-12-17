@@ -105,3 +105,33 @@ export function savePriceCurrency(currency, storage = globalThis.localStorage) {
     // Not worth a warning: the choice just won't be remembered.
   }
 }
+
+// Collection view: 'grid' (the card list) or 'binder' (binder page preview),
+// with the binder's pocket grid and whether pages are shown as facing pairs.
+// One setting for every collection, kept out of backups like the card size.
+export const VIEW_KEY = 'mtg-binder-view'
+export const VIEW_DEFAULT = { mode: 'grid', grid: '3x3', spreads: true }
+
+export function loadView(storage = globalThis.localStorage) {
+  try {
+    const saved = JSON.parse(storage.getItem(VIEW_KEY))
+    if (saved && typeof saved === 'object') {
+      return {
+        mode: saved.mode === 'binder' ? 'binder' : 'grid',
+        grid: typeof saved.grid === 'string' ? saved.grid : VIEW_DEFAULT.grid,
+        spreads: saved.spreads !== false,
+      }
+    }
+  } catch {
+    // Fall through to the default.
+  }
+  return { ...VIEW_DEFAULT }
+}
+
+export function saveView(view, storage = globalThis.localStorage) {
+  try {
+    storage.setItem(VIEW_KEY, JSON.stringify(view))
+  } catch {
+    // Not worth a warning: the choice just won't be remembered.
+  }
+}

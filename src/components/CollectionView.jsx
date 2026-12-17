@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom'
 import { useCollectionPrices } from '../hooks/useCollectionPrices.js'
 import { usePriceCurrency } from '../hooks/usePriceCurrency.js'
 import { sortedEntries } from '../state/reducer.js'
-import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, saveCardSize } from '../state/storage.js'
+import { CARD_SIZE_MAX, CARD_SIZE_MIN, loadCardSize, loadView, saveCardSize, saveView } from '../state/storage.js'
 import { useCollections } from '../state/useCollections.js'
 import { toCardSnapshot } from '../utils/cardSnapshot.js'
+import { BINDER_GRIDS } from '../utils/binderPages.js'
 import { pickPrice } from '../utils/price.js'
+import BinderPreview from './BinderPreview.jsx'
 import BulkEditDialog from './BulkEditDialog.jsx'
 import CardDetail from './CardDetail.jsx'
 import CardTile from './CardTile.jsx'
@@ -34,6 +36,8 @@ function CollectionContent() {
   const [bulkSaved, setBulkSaved] = useState(null) // { message, previous, collectionId } for "Undo"
   const [changed, setChanged] = useState(null) // { collectionId, entryId, previous, label } for "Undo"
   const [cardSize, setCardSize] = useState(() => loadCardSize())
+  const [view, setView] = useState(() => loadView()) // { mode: 'grid' | 'binder', grid, spreads }
+  const binder = view.mode === 'binder'
 
   const filterText = filter.trim().toLowerCase()
   const sortBy = activeCollection.sortBy ?? 'custom'
@@ -44,14 +48,17 @@ function CollectionContent() {
   const ids = useMemo(() => entries.map((e) => e.scryfallId), [entries])
   const prices = useCollectionPrices(ids)
   const { pricesById } = prices
-  const visible = useMemo(() => {
+  const ordered = useMemo(() => {
     const priceOf = (entry) => {
       const cardPrices = pricesById.get(entry.scryfallId)
       return cardPrices ? pickPrice({ prices: cardPrices }, currency).amount : null
     }
-    const ordered = sortedEntries(entries, sortBy, { priceOf })
-    return filterText ? ordered.filter((e) => matchesFilter(e, filterText)) : ordered
-  }, [entries, sortBy, filterText, pricesById, currency])
+    return sortedEntries(entries, sortBy, { priceOf })
+  }, [entries, sortBy, pricesById, currency])
+  const visible = useMemo(
+    () => (filterText ? ordered.filter((e) => matchesFilter(e, filterText)) : ordered),
+    [ordered, filterText],
+  )
 
   // Hide the "Undo" message after a few seconds.
   useEffect(() => {
@@ -102,6 +109,12 @@ function CollectionContent() {
     setChanged(null)
   }
 
+  function changeView(change) {
+    const next = { ...view, ...change }
+    setView(next)
+    saveView(next)
+  }
+
   function changeCardSize(size) {
     setCardSize(size)
     saveCardSize(size)
@@ -149,6 +162,24 @@ function CollectionContent() {
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             {entries.length > 0 && (
               <>
+                <div className="join" role="group" aria-label="View">
+                  <button
+                    type="button"
+                    className={`btn btn-sm join-item ${binder ? 'btn-outline' : 'btn-active btn-neutral'}`}
+                    aria-pressed={!binder}
+                    onClick={() => changeView({ mode: 'grid' })}
+                  >
+                    Cards
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm join-item ${binder ? 'btn-active btn-neutral' : 'btn-outline'}`}
+                    aria-pressed={binder}
+                    onClick={() => changeView({ mode: 'binder' })}
+                  >
+                    Binder pages
+                  </button>
+                </div>
                 <label className="flex items-center gap-2 text-sm text-base-content/70" title="Card size">
                   <svg className="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <rect x="5" y="2" width="14" height="20" rx="2" />
@@ -201,7 +232,7 @@ function CollectionContent() {
                   <input
                     type="search"
                     className="grow"
-                    placeholder="Filter by name, set or note"
+                    placeholder={binder ? 'Find by name, set or note' : 'Filter by name, set or note'}
                     aria-label="Filter collection"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
@@ -215,6 +246,34 @@ function CollectionContent() {
           </div>
         </div>
 
+        {binder && entries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="binder-options">
+            <label className="select select-sm w-56">
+              <span className="label">Pockets</span>
+              <select
+                aria-label="Binder page grid"
+                value={view.grid}
+                onChange={(e) => changeView({ grid: e.target.value })}
+              >
+                {BINDER_GRIDS.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.cols}×{g.rows} ({g.cols * g.rows} per page)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="toggle toggle-sm"
+                checked={view.spreads}
+                onChange={(e) => changeView({ spreads: e.target.checked })}
+              />
+              Facing pages
+            </label>
+          </div>
+        )}
+
         {entries.length === 0 ? (
           <div className="rounded-box border border-dashed border-base-300 p-10 text-center">
             <p className="font-medium">This collection is empty.</p>
@@ -226,6 +285,21 @@ function CollectionContent() {
               .
             </p>
           </div>
+        ) : binder ? (
+          <>
+            <BinderPreview
+              entries={ordered}
+              gridId={view.grid}
+              spreads={view.spreads}
+              isMatch={filterText ? (entry) => matchesFilter(entry, filterText) : null}
+              onOpen={(entry) => setOpenEntryId(entry.id)}
+              onRemove={remove}
+            />
+            <p className="text-xs text-base-content/50">
+              A preview of how the cards fill binder pages, in the current sort order. Choose “Cards” and “Custom
+              order” to drag cards.
+            </p>
+          </>
         ) : visible.length === 0 ? (
           <p className="py-6 text-center text-sm text-base-content/60">No cards match “{filter.trim()}”.</p>
         ) : (
