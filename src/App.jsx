@@ -2,6 +2,7 @@ import CollectionView from './components/CollectionView.jsx'
 import Header from './components/Header.jsx'
 import SearchPanel from './components/SearchPanel.jsx'
 import SetPanel from './components/SetPanel.jsx'
+import SharedLinkWatcher from './components/SharedLinkDialog.jsx'
 import CollectionsProvider from './state/CollectionsProvider.jsx'
 import { useCollections } from './state/useCollections.js'
 
@@ -21,6 +22,7 @@ export default function App() {
           </div>
           <CollectionView />
         </main>
+        <SharedLinkWatcher />
       </div>
     </CollectionsProvider>
   )

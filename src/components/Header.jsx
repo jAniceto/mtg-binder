@@ -5,10 +5,11 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import ImportDialog from './ImportDialog.jsx'
 import NameDialog from './NameDialog.jsx'
 import OfflineDialog from './OfflineDialog.jsx'
+import ShareDialog from './ShareDialog.jsx'
 
 export default function Header() {
   const { state, dispatch, activeCollection } = useCollections()
-  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | 'import' | 'offline' | null
+  const [dialog, setDialog] = useState(null) // 'create' | 'rename' | 'delete' | 'import' | 'offline' | 'share' | null
   const [message, setMessage] = useState(null)
   const menuRef = useRef(null)
   const close = () => setDialog(null)
@@ -91,6 +92,17 @@ export default function Header() {
                 type="button"
                 onClick={() => {
                   closeMenu()
+                  setDialog('share')
+                }}
+              >
+                Share “{activeCollection.name}” as link…
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu()
                   setDialog('offline')
                 }}
               >
@@ -147,6 +159,7 @@ export default function Header() {
       )}
 
       {dialog === 'offline' && <OfflineDialog onClose={close} />}
+      {dialog === 'share' && <ShareDialog collection={activeCollection} onClose={close} />}
 
       {message && (
         <div className="toast toast-end z-[1000]">
